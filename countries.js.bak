@@ -1,0 +1,619 @@
+// World countries data organized by continents
+// Continent keys: americas, asia_australia, africa, europe, all
+const worldCountries = {
+    "China": {
+        flag: "https://flagcdn.com/w160/cn.png",
+        capital: "Beijing",
+        strengths: ["massive population", "economic powerhouse", "great wall defense", "manufacturing dominance", "panda diplomacy", "cheap knockoffs", "social credit system", "mahjong mastery", "pollution immunity", "construction speed records", "firewall expertise", "dumpling warfare"],
+        specialty: "The Middle Kingdom steamrolls opponents with sheer numbers",
+        attacks: ["🏭 Industrial Smog Cloud", "🐉 Dragon Breath", "🧱 Great Wall Slam", "💰 Economic Warfare", "🐼 Panda Cuteness Overload", "📱 Smartphone Explosion", "🥟 Dumpling Artillery", "🚄 High-Speed Rail Ram", "🧧 Social Envelope Bribery", "🎯 Social Credit Deduction", "🔥 Firewall Block", "🏗️ Instant City Construction"]
+    },
+    "India": {
+        flag: "https://flagcdn.com/w160/in.png",
+        capital: "New Delhi", 
+        strengths: ["1.4 billion people", "spicy food", "IT call centers", "bollywood dance moves", "cricket obsession", "yoga flexibility", "monsoon survival", "sacred cow protection", "jugaad innovation", "traffic chaos immunity", "arranged marriage efficiency", "multilingual confusion"],
+        specialty: "Overwhelms enemies with population and curry powder",
+        attacks: ["🌶️ Spice Storm", "💃 Bollywood Confusion", "🕉️ Spiritual Energy Blast", "☎️ Tech Support Overload", "🏏 Cricket Bat Smash", "🧘 Yoga Pretzel Trap", "🌧️ Monsoon Flood", "🛺 Rickshaw Rampage", "🎭 Cultural Overwhelm", "💍 Marriage Pressure Attack", "🗣️ Language Switching Dizzy"]
+    },
+    "Japan": {
+        flag: "https://flagcdn.com/w160/jp.png",
+        capital: "Tokyo",
+        strengths: ["anime power", "robot technology", "earthquake resistance", "sushi precision", "vending machine obsession", "work-life imbalance", "kawaii culture", "pachinko addiction", "punctuality perfection", "miniaturization mastery", "seasonal allergies", "ramen dedication"],
+        specialty: "Strikes with kawaii cuteness and deadly efficiency",
+        attacks: ["🗾 Earthquake Tremor", "🤖 Mecha Assault", "🍣 Sushi Shuriken", "⚡ Lightning Strike", "🎌 Anime Transformation", "🕹️ Pachinko Ball Barrage", "🍜 Ramen Noodle Whip", "⏰ Punctuality Pressure", "🌸 Cherry Blossom Blizzard", "📱 Emoji Overload", "🎮 Gaming Console Bash", "🏪 Vending Machine Avalanche"]
+    },
+    "South Korea": {
+        flag: "https://flagcdn.com/w160/kr.png",
+        capital: "Seoul",
+        strengths: ["K-pop addiction", "gaming skills", "plastic surgery", "kimchi breath", "internet speed", "competitive education", "beauty standards", "starcraft mastery", "drama obsession", "smartphone dominance", "late-night culture", "delivery everything"],
+        specialty: "Conquers through irresistible pop culture and esports rage",
+        attacks: ["🎵 K-Pop Mind Control", "🎮 Gaming Rage Quit", "💄 Beauty Standards Attack", "🌶️ Kimchi Gas Cloud", "📶 Internet Speed Overwhelm", "📚 Study Pressure Crush", "📺 K-Drama Emotional Manipulation", "⭐ StarCraft APM Spam", "🛵 Delivery Motorcycle Swarm", "📱 Samsung Explosion", "🍖 Korean BBQ Smoke", "🛒 Online Shopping Addiction"]
+    },
+    "Indonesia": {
+        flag: "https://flagcdn.com/w160/id.png",
+        capital: "Jakarta",
+        strengths: ["17,000 islands", "volcanic activity", "traffic jams", "spice monopoly", "island hopping", "tsunami experience", "batik patterns", "instant noodle consumption", "palm oil everywhere", "diversity chaos", "flood adaptation", "motorcycle taxis"],
+        specialty: "Drowns opponents in island chaos and volcanic fury",
+        attacks: ["🌋 Volcanic Eruption", "🏝️ Island Bombardment", "🚗 Traffic Jam Trap", "🌶️ Spice Storm", "🌊 Tsunami Wave", "🎨 Batik Pattern Hypnosis", "🍜 Instant Noodle Flood", "🌴 Palm Oil Slick", "🏍️ Ojek Motorcycle Swarm", "🌧️ Monsoon Deluge", "🕌 Call to Prayer Echo", "🐒 Orangutan Swing Attack"]
+    },
+    "Thailand": {
+        flag: "https://flagcdn.com/w160/th.png",
+        capital: "Bangkok",
+        strengths: ["muay thai kicks", "street food", "ladyboy surprises", "elephant trampling", "massage therapy", "tuk-tuk chaos", "temple abundance", "smile diplomacy", "tom yum soup", "beach paradise", "red bull origins", "spicy tolerance"],
+        specialty: "Smiles while delivering devastating muay thai combos",
+        attacks: ["🥊 Muay Thai Combo", "🐘 Elephant Charge", "🍜 Street Food Poisoning", "😊 Deadly Smile", "💆 Massage Pressure Points", "🛺 Tuk-Tuk Rampage", "⛩️ Temple Bell Stun", "🍲 Tom Yum Burn", "🏖️ Tourist Trap", "⚡ Red Bull Energy Surge", "🌺 Flower Garland Strangle", "🌶️ Spice Tolerance Test"]
+    },
+    "Vietnam": {
+        flag: "https://flagcdn.com/w160/vn.png",
+        capital: "Hanoi",
+        strengths: ["tunnel warfare", "pho addiction", "motorbike swarms", "rice field tactics", "coffee culture", "bamboo flexibility", "monsoon mastery", "noodle soup variety", "american war experience", "french colonial memories", "conical hat defense", "street crossing skills"],
+        specialty: "Emerges from underground tunnels when you least expect it",
+        attacks: ["🕳️ Tunnel Ambush", "🍜 Pho Steam Attack", "🏍️ Motorbike Swarm", "🌾 Rice Field Camouflage", "☕ Coffee Addiction Withdrawal", "🎋 Bamboo Forest Maze", "🌧️ Monsoon Guerrilla Strike", "👒 Conical Hat Spin", "🥖 Baguette Boomerang", "🛣️ Street Crossing Chaos", "🌸 Lotus Petal Storm", "🐍 Snake Wine Poison"]
+    },
+    "Philippines": {
+        flag: "https://flagcdn.com/w160/ph.png",
+        capital: "Manila",
+        strengths: ["typhoon survival", "jeepney chaos", "karaoke torture", "island hopping", "overseas worker remittances", "basketball obsession", "rice meals", "colonial confusion", "catholic devotion", "traffic nightmare", "celebrity politics", "extended family networks"],
+        specialty: "Survives everything nature throws and sings about it",
+        attacks: ["🌪️ Typhoon Fury", "🚐 Jeepney Ram", "🎤 Karaoke Torture", "🏖️ Island Storm", "💰 OFW Remittance Dependency", "🏀 Basketball Court Takeover", "🍚 Rice Meal Overwhelm", "⛪ Catholic Guilt Trip", "📺 Celebrity Politics Confusion", "🚗 Traffic Apocalypse", "👪 Extended Family Pressure", "🥥 Coconut Oil Slick"]
+    },
+    "Malaysia": {
+        flag: "https://flagcdn.com/w320/my.png",
+        capital: "Kuala Lumpur",
+        strengths: ["twin towers", "palm oil everywhere", "racial harmony", "food court wars", "durian obsession", "shopping mall culture", "truly asia marketing", "f1 racing", "islamic banking", "jungle survival", "mamak stall culture", "air asia everywhere"],
+        specialty: "Truly Asia means truly confusing for enemies",
+        attacks: ["🏢 Twin Tower Slam", "🌴 Palm Oil Slick", "🍛 Food Court Chaos", "🌍 Cultural Harmony", "🍈 Durian Smell Bomb", "🛍️ Shopping Mall Maze", "🏎️ F1 Speed Burst", "🏦 Islamic Banking Confusion", "🌿 Jungle Vine Trap", "☕ Mamak Stall Gathering", "✈️ Budget Airline Swarm", "🎭 Multicultural Identity Crisis"]
+    },
+    "Singapore": {
+        flag: "https://flagcdn.com/w320/sg.png",
+        capital: "Singapore",
+        strengths: ["expensive everything", "chewing gum ban", "perfect efficiency", "tiny but rich", "hawker center mastery", "caning punishment", "garden city obsession", "merlion pride", "air conditioning addiction", "kiasu mentality", "english-mandarin switching", "shopping paradise"],
+        specialty: "Small nation, big wallet, bigger attitude",
+        attacks: ["💰 Money Tsunami", "🚫 Regulation Bombardment", "❄️ AC Freeze Ray", "🦁 Lion City Roar", "🍜 Hawker Center Food Coma", "🌿 Garden City Overgrowth", "📏 Efficiency Stress", "🏪 Shopping Mall Trap", "🗣️ Singlish Confusion", "🚗 COE Price Shock", "⚡ Kiasu Competition", "🌡️ Humidity Horror"]
+    },
+    "Bangladesh": {
+        flag: "https://flagcdn.com/w320/bd.png",
+        capital: "Dhaka",
+        strengths: ["flooding expertise", "textile sweatshops", "rickshaw traffic", "river deltas", "monsoon mastery", "overpopulation experience", "bengali fish curry", "cricket passion", "jute production", "cyclone survival", "river navigation", "garment export dominance"],
+        specialty: "Drowns problems in monsoon floods and cheap clothing",
+        attacks: ["🌊 Monsoon Flood", "👕 Textile Avalanche", "🚲 Rickshaw Stampede", "🐅 Bengal Tiger Pounce", "🌀 Cyclone Spin", "🐟 Fish Curry Flood", "🏏 Cricket Fever", "🌾 Jute Fiber Bind", "🚣 River Boat Ram", "👔 Garment Factory Overwhelm", "🌧️ Perpetual Rain Dance", "🏠 Flood Adaptation Flexibility"]
+    },
+    "Pakistan": {
+        flag: "https://flagcdn.com/w320/pk.png",
+        capital: "Islamabad",
+        strengths: ["nuclear weapons", "cricket obsession", "mountain hideouts", "curry competition", "chai addiction", "military coups", "kashmir dispute", "truck art", "hospitality culture", "kite flying", "biryani mastery"],
+        specialty: "Plays cricket while threatening nuclear war",
+        attacks: ["☢️ Nuclear Threat", "🏏 Cricket Ball Barrage", "⛰️ Mountain Avalanche", "🌶️ Curry Burn", "🍵 Chai Dependency", "🚁 Military Helicopter Strike", "🪁 Kite String Slice", "🍚 Biryani Spice Bomb", "🚚 Truck Art Dazzle", "🤝 Hospitality Overwhelm", "🗺️ Kashmir Argument", "🕌 Call to Prayer Amplify"]
+    },
+    "Sri Lanka": {
+        flag: "https://flagcdn.com/w320/lk.png",
+        capital: "Colombo",
+        strengths: ["tea addiction", "cricket talent", "island isolation", "economic crashes", "cinnamon monopoly", "buddhist meditation", "elephant orphanages", "sapphire mining", "coconut everything", "curry leaf abundance", "monsoon timing", "ancient kingdom nostalgia"],
+        specialty: "Serves tea while economy crashes spectacularly",
+        attacks: ["🍵 Tea Tornado", "🏏 Cricket Smash", "🏝️ Island Isolation", "📉 Economic Collapse", "🌿 Cinnamon Dust Cloud", "🧘 Meditation Trance", "🐘 Elephant Stampede", "💎 Sapphire Blinding", "🥥 Coconut Bombardment", "🍃 Curry Leaf Storm", "🌧️ Monsoon Precision", "👑 Ancient Kingdom Ghost"]
+    },
+    "Myanmar": {
+        flag: "https://flagcdn.com/w320/mm.png",
+        capital: "Naypyidaw",
+        strengths: ["golden pagodas", "military coups", "jade smuggling", "isolation tactics", "thanaka face paste", "longyi wearing", "tea leaf salad", "puppet shows", "river transportation", "teak forests", "gem mining", "monsoon endurance"],
+        specialty: "Shines golden while everything else falls apart",
+        attacks: ["⛩️ Pagoda Crush", "⚔️ Military Coup", "💎 Jade Barrage", "🚫 Communication Blackout", "🎭 Puppet Show Hypnosis", "🛶 River Boat Ambush", "🌳 Teak Tree Fall", "💍 Gem Mine Collapse", "🥗 Tea Leaf Salad Confusion", "👗 Longyi Trip Trap", "🌾 Thanaka Face Mask", "🌧️ Monsoon Isolation"]
+    },
+    "Cambodia": {
+        flag: "https://flagcdn.com/w320/kh.png",
+        capital: "Phnom Penh",
+        strengths: ["angkor wat tourism", "ancient temples", "land mines", "mekong muddy water", "khmer rouge memories", "temple restoration", "fish sauce addiction", "tuktuk everywhere", "monsoon adaptation", "ancient empire nostalgia", "apsara dancing", "pepper farming"],
+        specialty: "Ancient kingdom with modern problems",
+        attacks: ["🏛️ Temple Collapse", "💣 Land Mine Field", "🌊 Mekong Flood", "👑 Ancient Curse", "💃 Apsara Dance Hypnosis", "🛺 TukTuk Swarm", "🐟 Fish Sauce Smell", "🌧️ Monsoon Memory", "👻 Khmer Rouge Ghost", "⚱️ Ancient Empire Wrath", "🌶️ Kampot Pepper Burn", "🗿 Stone Head Stare"]
+    },
+    "Laos": {
+        flag: "https://flagcdn.com/w320/la.png",
+        capital: "Vientiane",
+        strengths: ["landlocked problems", "unexploded bombs", "sleepy capital", "mekong dependency", "sticky rice obsession", "buddhist temples", "french colonial leftovers", "slow living mastery", "coffee cultivation", "elephant conservation", "textile weaving", "mountain isolation"],
+        specialty: "Most bombed country that nobody remembers",
+        attacks: ["💣 Unexploded Ordnance", "😴 Sleepy Gas", "🌊 Mekong Dependency", "🐘 Elephant Stampede", "🍚 Sticky Rice Glue Trap", "🏛️ Temple Bell Meditation", "🥖 Baguette Boomerang", "☕ Coffee Bean Bombardment", "🧵 Textile Tangle", "⛰️ Mountain Maze", "🛶 Mekong River Drift", "🌿 Jungle Disappearance"]
+    },
+    "Nepal": {
+        flag: "https://flagcdn.com/w320/np.png",
+        capital: "Kathmandu",
+        strengths: ["everest bragging rights", "sherpa endurance", "earthquake survival", "yak cheese", "himalayan isolation", "buddha birthplace", "trekking tourism", "temple abundance", "momo addiction", "rhino conservation", "mountain climbing", "altitude sickness immunity"],
+        specialty: "Only country with a non-rectangular flag (trying to be special)",
+        attacks: ["🏔️ Everest Avalanche", "🧗 Sherpa Climb Attack", "🌍 Earthquake Shake", "🧀 Yak Cheese Smell", "🏔️ Himalayan Wind Chill", "🧘 Buddha Enlightenment", "🥟 Momo Steam Cloud", "⛩️ Temple Prayer Overwhelm", "🦏 Rhino Charge", "🚁 Mountain Rescue Helicopter", "😵 Altitude Sickness", "🎒 Trekker Tourist Invasion"]
+    },
+    "Bhutan": {
+        flag: "https://flagcdn.com/w320/bt.png",
+        capital: "Thimphu",
+        strengths: ["gross national happiness", "carbon negative", "dragon obsession", "tourist limits", "traditional dress requirements", "archery mastery", "himalayan isolation", "monastery abundance", "chili pepper addiction", "hydroelectric power", "no traffic lights", "monarchy respect"],
+        specialty: "Too happy and eco-friendly to be taken seriously",
+        attacks: ["😊 Happiness Overload", "🌱 Carbon Absorption", "🐉 Thunder Dragon", "🚫 Tourist Rejection", "🏹 Archery Precision Strike", "🌶️ Chili Pepper Burn", "⚡ Hydroelectric Surge", "🏛️ Monastery Bell Ring", "👘 Traditional Dress Enforcement", "🚦 No Traffic Light Chaos", "👑 Royal Decree", "⛰️ Himalayan Wind Blast"]
+    },
+    "Mongolia": {
+        flag: "https://flagcdn.com/w320/mn.png",
+        capital: "Ulaanbaatar",
+        strengths: ["genghis khan legacy", "horse obsession", "vast emptiness", "mining operations", "nomadic lifestyle", "winter survival", "wrestling traditions", "airag fermentation", "cashmere goats", "copper wealth", "throat singing", "ger dwelling mastery"],
+        specialty: "Still living in the shadow of great-great-grandfather Genghis",
+        attacks: ["🐎 Mongol Horde Charge", "⛰️ Mining Excavation", "🌪️ Steppe Windstorm", "👑 Khan's Wrath", "🏠 Ger Setup Speed", "🥛 Airag Fermentation Bomb", "🤼 Wrestling Takedown", "🐐 Cashmere Goat Stampede", "🎵 Throat Singing Stun", "❄️ Winter Freeze Attack", "⛏️ Copper Mine Collapse", "🏹 Mounted Archer Barrage"]
+    },
+    "North Korea": {
+        flag: "https://flagcdn.com/w320/kp.png",
+        capital: "Pyongyang",
+        strengths: ["nuclear tantrums", "isolation mastery", "propaganda art", "haircut regulations", "mass games choreography", "juche ideology", "underground tunnels", "missile testing", "gulags efficiency", "border crossing impossibility", "dear leader worship", "korean war nostalgia"],
+        specialty: "Threatens world destruction while people can't leave",
+        attacks: ["🚀 Missile Tantrum", "📺 Propaganda Blast", "✂️ Haircut Enforcement", "🎭 Supreme Leader Stare", "🎪 Mass Games Synchronization", "🕳️ Underground Tunnel Network", "📻 Radio Jamming", "⚡ Juche Lightning", "🏕️ Gulag Transportation", "🚫 Border Wall Trap", "👑 Dear Leader Mind Control", "⚔️ Korean War Flashback"]
+    },
+    "Uzbekistan": {
+        flag: "https://flagcdn.com/w320/uz.png",
+        capital: "Tashkent",
+        strengths: ["cotton obsession", "gold teeth", "plov cooking", "silk road nostalgia", "melon bragging rights", "carpet weaving", "islamic architecture", "desert survival", "uzbek hospitality", "bread baking mastery", "tea ceremony", "apricot abundance"],
+        specialty: "Still trying to relive silk road glory days",
+        attacks: ["🌾 Cotton Suffocation", "✨ Gold Teeth Blind", "🍚 Plov Overload", "🐪 Caravan Stampede", "🍈 Melon Juice Flood", "🏺 Ceramic Pottery Smash", "🕌 Minaret Tower Fall", "🏜️ Desert Mirage", "🍞 Bread Loaf Bombardment", "🍵 Tea Ceremony Delay", "🍑 Apricot Pit Spit", "🧶 Carpet Thread Tangle"]
+    },
+    "Kazakhstan": {
+        flag: "https://flagcdn.com/w320/kz.png",
+        capital: "Nur-Sultan",
+        strengths: ["borat jokes", "oil wealth", "space launches", "vast nothingness", "horse meat cuisine", "baikonur cosmodrome", "soviet nostalgia", "nomadic heritage", "wrestling champions", "uranium mining", "apple origins", "winter endurance"],
+        specialty: "Very nice country with very big land and very small population",
+        attacks: ["🛸 Space Rocket Launch", "🛢️ Oil Spill", "🎬 Borat Confusion", "🌌 Cosmic Loneliness", "🐎 Horse Meat Feast", "🚀 Soyuz Launch Blast", "☭ Soviet Monument Fall", "🤼 Wrestling Champion Slam", "☢️ Uranium Glow", "🍎 Apple Origin Story", "❄️ Siberian Wind Chill", "🏺 Nomad Yurt Setup"]
+    },
+    "Afghanistan": {
+        flag: "https://flagcdn.com/w320/af.png",
+        capital: "Kabul",
+        strengths: ["empire graveyard", "mountain warfare", "tribal chaos", "opium fields", "soviet war memories", "american war experience", "british colonial resistance", "carpet weaving mastery", "pomegranate cultivation", "mineral wealth untapped", "ancient trade routes", "survival instincts"],
+        specialty: "Where empires come to die and everyone learns the hard way",
+        attacks: ["⛰️ Mountain Fortress", "💀 Empire Graveyard", "🌺 Opium Cloud", "⚔️ Tribal War Cry", "🏺 Ancient Trade Route Ambush", "💣 IED Explosion", "🧶 Carpet Trap Weave", "🍎 Pomegranate Seed Spray", "⛏️ Mineral Mine Collapse", "👻 Soviet Ghost Attack", "🇬🇧 British Colonial Curse", "🏔️ Hindu Kush Avalanche"]
+    },
+    "Iran": {
+        flag: "https://flagcdn.com/w320/ir.png",
+        capital: "Tehran",
+        strengths: ["ancient persia nostalgia", "nuclear ambitions", "carpet weaving", "sanctions survival", "saffron monopoly", "chess mastery", "poetry tradition", "pistachio abundance", "oil reserves", "islamic revolution pride", "caviar luxury", "persian gulf control"],
+        specialty: "Ancient empire trying to go nuclear while making beautiful carpets",
+        attacks: ["☢️ Nuclear Enrichment", "🏺 Persian Empire Ghost", "🧞 Carpet Magic", "💰 Sanction Resistance", "🌿 Saffron Dust Cloud", "♔ Chess Grandmaster Move", "📜 Poetry Recitation Trance", "🥜 Pistachio Shell Barrage", "🛢️ Oil Embargo", "🐟 Caviar Luxury Flex", "🏛️ Persepolis Ruins Rise", "⛽ Persian Gulf Blockade"]
+    },
+    "Iraq": {
+        flag: "https://flagcdn.com/w320/iq.png",
+        capital: "Baghdad",
+        strengths: ["oil curse", "ancient babylon", "sectarian arguments", "desert storms", "mesopotamian heritage", "tigris euphrates control", "date palm cultivation", "archaeological treasures", "desert survival", "tribal politics", "hookah culture", "ancient writing systems"],
+        specialty: "Birthplace of civilization, current place of complications",
+        attacks: ["🛢️ Oil Curse", "🏛️ Babylon Ruins", "🌪️ Desert Sandstorm", "⚔️ Sectarian Split", "🌊 Two Rivers Flood", "🌴 Date Palm Strike", "🏺 Archaeological Artifact Throw", "🐪 Desert Camel Charge", "🗿 Hammurabi Code Judgment", "💨 Hookah Smoke Screen", "📜 Cuneiform Confusion", "⚱️ Ancient Curse Activation"]
+    },
+    "Turkey": {
+        flag: "https://flagcdn.com/w320/tr.png",
+        capital: "Ankara",
+        strengths: ["ottoman nostalgia", "bridge between worlds", "kebab obsession", "earthquake zones", "european union rejection", "bosphorus control", "turkish delight", "carpet bazaars", "hammam culture", "coffee house tradition", "tulip origins", "döner dominance"],
+        specialty: "Can't decide if it's European or Asian (identity crisis)",
+        attacks: ["🍖 Kebab Skewer", "🌉 Bridge Collapse", "👑 Ottoman Slap", "🌍 Earthquake Fault", "🍬 Turkish Delight Sugar Rush", "🛶 Bosphorus Current", "☕ Turkish Coffee Grounds", "🧸 Carpet Bazaar Maze", "🛁 Hammam Steam Burn", "🌷 Tulip Petal Storm", "🥙 Döner Spin Attack", "🕌 Blue Mosque Echo"]
+    },
+    "Saudi Arabia": {
+        flag: "https://flagcdn.com/w320/sa.png",
+        capital: "Riyadh",
+        strengths: ["oil money", "desert heat", "pilgrimage crowds", "modern city building", "mecca control", "camel racing", "date cultivation", "sand dune mobility", "air conditioning mastery", "gold souk abundance", "falcon hunting", "pearl diving history"],
+        specialty: "Swimming in oil money while building cities in the desert",
+        attacks: ["💰 Money Rain", "🏜️ Desert Mirage", "🕋 Pilgrimage Stampede", "🏙️ Mega City Crush", "🐪 Camel Caravan Charge", "🍯 Date Syrup Trap", "🌊 Sand Dune Tsunami", "❄️ AC Freeze Desert", "🏺 Gold Souk Dazzle", "🦅 Falcon Dive Bomb", "🦪 Pearl Dive Depth", "⛽ Oil Gusher Explosion"]
+    },
+    "UAE": {
+        flag: "https://flagcdn.com/w320/ae.png",
+        capital: "Abu Dhabi",
+        strengths: ["dubai excess", "artificial islands", "gold atms", "expat workforce", "shopping mall obsession", "luxury car collection", "tallest building records", "airline dominance", "desert skiing", "falcon passion", "pearl diving heritage", "oil wealth diversity"],
+        specialty: "Built a Las Vegas in the desert and called it classy",
+        attacks: ["🏗️ Skyscraper Drop", "🏝️ Artificial Island", "💳 Gold ATM Crush", "✈️ Emirates Flyover", "🛍️ Mall Marathon Trap", "🏎️ Supercar Speed Burst", "🎿 Indoor Ski Avalanche", "🦅 Falcon Hunt Dive", "💎 Diamond Rain", "🛢️ Oil Diversification", "🏨 7-Star Hotel Luxury", "🎡 Theme Park Overload"]
+    },
+    "Armenia": {
+        flag: "https://flagcdn.com/w320/am.png",
+        capital: "Yerevan",
+        strengths: ["ancient churches", "apricot nationalism", "mountain fortitude", "diaspora funding", "stone carving", "chess obsession", "cognac diplomacy"],
+        specialty: "Outlasts empires with mountains, monasteries and mid-tier internet",
+        attacks: ["⛪ Monastery Aura Shield", "♟️ Chess Gambit Trap", "🪨 Tuff Stone Barrage", "🥃 Cognac Trade Leverage", "⛰️ Highland Ambush", "🥟 Khorovats Smoke Screen", "🍑 Apricot Emblem Rally"]
+    },
+    "Azerbaijan": {
+        flag: "https://flagcdn.com/w320/az.png",
+        capital: "Baku",
+        strengths: ["Caspian oil", "flame towers flex", "carpet weaving", "strategic pipelines", "fire mountain", "Eurovision memory", "mud volcanoes"],
+        specialty: "Burning gas money while glowing literally",
+        attacks: ["🔥 Eternal Flame Burst", "🛢️ Pipeline Pressure", "🧶 Carpet Tripwire", "🏙️ Flame Tower Beam", "🌋 Mud Volcano Splash", "🎶 Eurovision Echo", "⛰️ Highland Push"]
+    },
+    "Georgia": {
+        flag: "https://flagcdn.com/w320/ge.png",
+        capital: "Tbilisi",
+        strengths: ["wine origin claims", "mountain passes", "polyphonic chanting", "stone fortresses", "hospitality traps", "khachapuri overload", "strategic crossroads"],
+        specialty: "Smiles, feeds you bread-cheese, then outmaneuvers you in a canyon",
+        attacks: ["🍷 Ancient Wine Amphora", "🧀 Khachapuri Caloric Bomb", "🎶 Polyphonic Daze", "⛰️ Caucasus Pass Collapse", "🏰 Fortress Arrow Volley", "🚶 Surprise Supra Feast", "🥧 Churchkhela Whip"]
+    },
+    "Cyprus": {
+        flag: "https://flagcdn.com/w320/cy.png",
+        capital: "Nicosia",
+        strengths: ["beach resorts", "EU loophole navigation", "ancient ruins", "shipping registry", "halloumi leverage", "divided capital lore", "Mediterranean chill"],
+        specialty: "Half island, double drama, infinite halloumi",
+        attacks: ["🧀 Halloumi Sizzle Trap", "🏛️ Ruin Collapse", "🚢 Flag-of-Convenience Fleet", "🌊 Resort Price Surge", "🪧 Buffer Zone Stalemate", "🍇 Meze Overfeed", "☀️ Sunstroke Wave"]
+    },
+    "Palestine": {
+        flag: "https://flagcdn.com/w320/ps.png",
+        capital: "Ramallah (de facto)",
+        strengths: ["resilience", "stone throwing accuracy", "market resilience", "ancient terraces", "international sympathy", "olive cultivation", "checkpoint patience"],
+        specialty: "Turns survival mode into an entire meta",
+        attacks: ["🕊️ Diplomatic Pressure", "🫒 Olive Branch Barrage", "🧱 Stone Volley", "🕌 Call to Prayer Resonance", "🏘️ Alleyway Ambush", "🛍️ Market Crowd Confusion", "📢 Chanted Momentum"]
+    },
+    "Taiwan": {
+        flag: "https://flagcdn.com/w320/tw.png",
+        capital: "Taipei",
+        strengths: ["semiconductor supremacy", "bubble tea economics", "night market agility", "typhoon adaptation", "high-speed rail", "IT manufacturing", "island defenses"],
+        specialty: "Makes half the world's chips while dodging geopolitics",
+        attacks: ["💻 Chip Supply Chain Choke", "🧋 Bubble Tea Stickiness", "🚄 HSR Sonic Burst", "🛡️ Strait Defense Grid", "🌪️ Typhoon Redirect", "🏮 Night Market Swarm", "🎮 Console Contract Flex"]
+    },
+    "Turkmenistan": {
+        flag: "https://flagcdn.com/w320/tm.png",
+        capital: "Ashgabat",
+        strengths: ["natural gas wealth", "desert isolation", "marble obsession", "eccentric leadership"],
+        specialty: "North Korea of Central Asia with more marble and gas",
+        attacks: ["🔥 Natural Gas Flame", "🏜️ Desert Isolation", "🏛️ Marble Bombardment", "👑 Eccentric Leadership"]
+    },
+    "Israel": {
+        flag: "https://flagcdn.com/w320/il.png",
+        capital: "Jerusalem",
+        strengths: ["tech startup hub", "desert agriculture", "military efficiency", "historical arguments", "hummus wars", "kibbutz communalism", "dead sea floating", "archaeological digging", "water technology", "diamond cutting", "intelligence networks", "wall construction"],
+        specialty: "Turns deserts green and conflicts complicated",
+        attacks: ["💻 Tech Disruption", "🌵 Desert Bloom", "🚁 Precision Strike", "📜 Historical Claim", "🧄 Hummus Superiority", "🏘️ Kibbutz Collective Work", "🌊 Dead Sea Salt Sting", "⛏️ Archaeological Evidence", "💧 Water Innovation", "💎 Diamond Cutting Precision", "🕵️ Intelligence Gathering", "🧱 Wall Building Speed"]
+    }
+    ,
+    "Russia": {
+        flag: "https://flagcdn.com/w320/ru.png",
+        capital: "Moscow",
+        strengths: ["vast land mass", "cold endurance", "resource reserves", "railway logistics", "space heritage", "engineering depth", "chess analytics", "ice operation drills", "long range planning", "energy leverage", "winter adaptation", "heavy industry"],
+        specialty: "Absorbs pressure with size and winter stamina, then counters with reach",
+        attacks: [
+            "❄️ Arctic Chill Surge",
+            "🚂 Transcontinental Supply Push",
+            "♟️ Grandmaster Gambit",
+            "🛰️ Orbital Recon Pass",
+            "🛢️ Energy Flow Redirect",
+            "🪆 Matryoshka Feint",
+            "🛡️ Ice Fortress Formation",
+            "📡 Signal Jamming Field",
+            "⚙️ Heavy Industry Barrage",
+            "🌨️ Blinding Snow Squall",
+            "🧊 Permafrost Immobilize",
+            "🚧 Logistics Corridor Block"
+        ]
+    },
+    "Jordan": {
+        flag: "https://flagcdn.com/w320/jo.png",
+        capital: "Amman",
+        strengths: ["desert resilience", "diplomatic balancing", "Petra heritage", "royal stability", "educated youth", "medical tourism", "strategic junction", "peacekeeping roles", "solar rollout", "refugee management", "water scarcity hacks", "bilingual agility"],
+        specialty: "Balances deserts, history, and diplomacy without exploding",
+        attacks: [
+            "🏜️ Desert Ambush", "🏛️ Petra Sand Collapse", "💧 Water Rationing Trap", "👑 Royal Decree Shock", "☀️ Solar Flare Array", "🧂 Dead Sea Salt Spray", "🚌 Refugee Logistics Overwhelm", "🕊️ Peacekeeping Shield", "📜 Ancient Scroll Confusion", "🍽️ Mezze Overfeed", "🏗️ Roman Ruin Drop", "🧭 Strategic Junction Block"
+        ]
+    },
+    "Lebanon": {
+        flag: "https://flagcdn.com/w320/lb.png",
+        capital: "Beirut",
+        strengths: ["resilience mode", "mezze diplomacy", "cedar symbolism", "multilingual finesse", "diaspora funding", "mountain coast combo", "historic ruins", "media savvy", "party stamina", "banking legacy echoes", "craft coffee", "adaptability"],
+        specialty: "Rebuilds mid-match and still serves dessert",
+        attacks: [
+            "🌲 Cedar Shield", "🍽️ Mezze Overwhelm", "🏛️ Ruin Fragment Volley", "🎉 Nightlife Distraction", "📡 Media Signal Flood", "🌊 Coastal Breeze Push", "💵 Diaspora Wire Burst", "🧱 Reconstruction Speed Buff", "🍷 Arak Fume Cloud", "🗣️ Multilingual Confusion", "🔥 Resilience Aura", "🧀 Kanafeh Sticky Trap"
+        ]
+    },
+    "Syria": {
+        flag: "https://flagcdn.com/w320/sy.png",
+        capital: "Damascus",
+        strengths: ["ancient city layers", "trade route memory", "desert endurance", "citadel remains", "aroma spice blends", "olive groves", "stone masonry", "river valley crops", "textile traditions", "historic caravan lore", "cultural strata", "archeological depth"],
+        specialty: "Shows up with millennia of patch notes",
+        attacks: [
+            "🏺 Antiquity Echo", "🧱 Citadel Wall Drop", "🌶️ Spice Market Haze", "🏜️ Desert Trek Drain", "🌊 Euphrates Surge", "🕯️ Mosaic Light Dazzle", "🚪 Old Souk Maze", "🪵 Olive Press Crush", "📜 Clay Tablet Confusion", "⛲ Courtyard Fountain Slip", "🕌 Minaret Resonance", "🏛️ Ruin Pillar Fall"
+        ]
+    },
+    "Yemen": {
+        flag: "https://flagcdn.com/w320/ye.png",
+        capital: "Sana'a",
+        strengths: ["mountain terraces", "coffee origin lore", "frankincense memory", "port positioning", "stone tower houses", "resilient clans", "strait adjacency", "honey purity", "monsoon reading", "ancient scripts", "market endurance", "plateau survival"],
+        specialty: "Terraced patience and coffee-fueled counters",
+        attacks: [
+            "☕ Coffee Aroma Fog", "⛰️ Terrace Step Trap", "🏘️ Tower House Cover", "🌬️ Monsoon Redirect", "🍯 Honey Resin Snare", "🛶 Dhow Flank", "🧱 Mountain Pass Block", "🗺️ Spice Route Echo", "🔥 Incense Chamber Cloud", "🛡️ Plateau Fortify", "📦 Port Cargo Spill", "🔑 Strait Leverage"
+        ]
+    },
+    "Oman": {
+        flag: "https://flagcdn.com/w320/om.png",
+        capital: "Muscat",
+        strengths: ["maritime legacy", "frankincense trade", "coastal forts", "wadi navigation", "desert calm", "stable governance", "mountain passes", "date groves", "clean cities", "monsoon khareef", "strategic strait", "balanced diplomacy"],
+        specialty: "Chill diplomacy with fort backup and spice notes",
+        attacks: [
+            "⚓ Dhow Sail Sweep", "🕌 Fort Cannon Echo", "🌿 Frankincense Smoke Veil", "🏜️ Dune Shift Trap", "🌧️ Khareef Mist Field", "🌴 Date Barrage", "🗻 Wadi Ambush", "🔑 Strait Choke Hint", "🧭 Navigational Feint", "💎 Souq Bargain Hypnosis", "🛡️ Neutrality Buffer", "🔥 Incense Resin Burst"
+        ]
+    },
+    "Kuwait": {
+        flag: "https://flagcdn.com/w320/kw.png",
+        capital: "Kuwait City",
+        strengths: ["oil reserves", "sovereign fund scale", "desert logistics", "port access", "financial services", "infrastructure density", "airport throughput", "expat workforce", "real estate speed", "shipping terminals", "wealth per capita", "media signal"],
+        specialty: "Compact wealth projection with refined supply lines",
+        attacks: [
+            "🛢️ Oil Flow Surge", "🏗️ Skyline Crane Drop", "🚛 Supply Convoy Chain", "💳 Capital Injection", "🏦 Fund Leverage Pulse", "🌬️ Desert Heat Wave", "🛫 Hub Airlift", "📺 Broadcast Saturation", "🧱 Seawall Reflection", "🚢 Port Container Spill", "💼 Finance Algorithm", "💡 Neon Boulevard Glare"
+        ]
+    },
+    "Qatar": {
+        flag: "https://flagcdn.com/w320/qa.png",
+        capital: "Doha",
+        strengths: ["LNG dominance", "airport hub", "media influence", "sports branding", "stadium proliferation", "sovereign fund", "desert engineering", "rapid urbanism", "air fleet", "mediation diplomacy", "education city", "high GDP density"],
+        specialty: "Broadcasts the win before the match loads",
+        attacks: [
+            "🔥 Gas Field Pressure", "🏟️ Stadium Light Blind", "📡 Media Network Beam", "✈️ Hub Overflight", "🏗️ Rapid Build Spawn", "💼 Fund Allocation Shock", "🌫️ Desert Cool Dome", "🎓 Knowledge Park Buff", "⚽ Mega Event Distraction", "🛢️ LNG Flow Redirect", "🛩️ Fleet Formation", "🤝 Mediation Freeze"
+        ]
+    },
+    "Bahrain": {
+        flag: "https://flagcdn.com/w320/bh.png",
+        capital: "Manama",
+        strengths: ["financial hub", "F1 circuit", "island agility", "causeway link", "pearl heritage", "fintech adoption", "service economy", "mixed demographics", "strategic gulf", "aluminum industry", "tourism push", "archipelago flexibility"],
+        specialty: "Island agility with a racing line economy",
+        attacks: [
+            "🏁 Grand Prix Draft", "🛣️ Causeway Control", "🐚 Pearl Flash", "🏦 Finance Wave", "🧾 Fintech API Spam", "🌊 Island Hop Flank", "🔥 Aluminum Smelt Glow", "🚤 Gulf Patrol Swerve", "🎟️ Festival Crowd Surge", "🏙️ Skyline Reflection Glare", "💱 Currency Flow Pulse", "🔄 Archipelago Shift"
+        ]
+    },
+    "Maldives": {
+        flag: "https://flagcdn.com/w320/mv.png",
+        capital: "Malé",
+        strengths: ["atoll geography", "reef defense", "tourism luxury", "overwater design", "diving mastery", "fish stock know-how", "tidal reading", "sustainability pitch", "island hopping speed", "blue economy", "sun harness", "climate advocacy"],
+        specialty: "Turns postcards into tactical shielding",
+        attacks: [
+            "🌊 Atoll Ring Barrier", "🐠 Reef Swarm", "🏝️ Island Shift Teleport", "☀️ Equator Glare", "🛶 Speedboat Flank", "🤿 Dive Ambush", "🌀 Tidal Redirect", "🍹 Resort Distraction", "♻️ Sustainability Aura", "🐟 Tuna Net Snare", "🌫️ Sea Mist Cloak", "📣 Climate Alarm Ping"
+        ]
+    },
+    "Brunei": {
+        flag: "https://flagcdn.com/w320/bn.png",
+        capital: "Bandar Seri Begawan",
+        strengths: ["hydrocarbon wealth", "rainforest coverage", "small population", "royal centralization", "Islamic finance", "biodiversity density", "river transport", "social welfare", "mangrove shield", "low debt", "cultural continuity", "stability reputation"],
+        specialty: "Quiet wealth with jungle buffering protocols",
+        attacks: [
+            "🌴 Rainforest Canopy Screen", "🛢️ Revenue Reserve Pulse", "👑 Royal Mandate Shock", "🕌 Finance Compliance Field", "🦎 Biodiversity Swarm", "🚣 River Patrol Sweep", "🪵 Mangrove Root Trip", "🛡️ Stability Aura", "💧 Humidity Drain", "🔥 Gas Flare Flash", "🌿 Herbal Mist", "🏞️ Sanctuary Zone Cast"
+        ]
+    },
+    "East Timor": {
+        flag: "https://flagcdn.com/w320/tl.png",
+        capital: "Dili",
+        strengths: ["young nation resilience", "coffee export", "mountain shelter", "coastal fisheries", "maritime claims", "community networks", "independence spirit", "linguistic mix", "sunrise branding", "rural endurance", "emerging governance", "island terrain"],
+        specialty: "Sunrise resilience with steep terrain staging",
+        attacks: [
+            "☕ Coffee Cherry Barrage", "🌄 Sunrise Momentum", "⛰️ Ridge Line Cover", "🐟 Reef Net Trap", "🚤 Maritime Patrol Drift", "🛶 Coastal Village Flank", "📜 Independence Echo", "🗣️ Language Switch Confuse", "🌿 Forest Path Ambush", "🏞️ Waterfall Mist Screen", "🛡️ Community Shield", "🪨 Cliff Edge Drop"
+        ]
+    },
+    "Kyrgyzstan": {
+        flag: "https://flagcdn.com/w320/kg.png",
+        capital: "Bishkek",
+        strengths: ["Tian Shan passes", "nomadic horse skill", "felt craft", "yurt logistics", "alpine lakes", "gold mining", "eagle training", "high pasture routes", "traditional games", "river headwaters", "wool supply", "altitude adaptation"],
+        specialty: "High-altitude mobility with portable infrastructure",
+        attacks: [
+            "🐎 Horse Archer Sweep", "🏔️ Pass Closure", "🎪 Yurt Instant Deploy", "🦅 Eagle Dive Signal", "💧 Headwater Surge", "🧶 Felt Mat Bind", "🥏 Kok-Boru Toss", "⛏️ Gold Vein Shock", "🌫️ Alpine Mist Field", "🛷 Snowpack Slip", "🔥 Campfire Smoke Veil", "🧭 Nomad Route Shift"
+        ]
+    },
+    "Tajikistan": {
+        flag: "https://flagcdn.com/w320/tj.png",
+        capital: "Dushanbe",
+        strengths: ["Pamir elevation", "hydropower rivers", "mountain corridors", "cotton cultivation", "silk road waypoints", "mineral seams", "plateau resilience", "glacier fed sources", "border ridges", "poetic heritage", "valley settlements", "altitude farming"],
+        specialty: "Hydro heights channeling gravity and poetry",
+        attacks: [
+            "⛰️ Pamir Wall", "💦 Hydropower Surge", "🧵 Cotton Field Snare", "🛤️ Silk Way Echo", "🌬️ High Ridge Wind", "💎 Mineral Shard Spray", "❄️ Glacier Melt Wave", "🛰️ Peak Relay Signal", "📜 Epic Verse Daze", "🏞️ Valley Funnel", "🧗 Cliff Traverse Ambush", "🔌 Dam Gate Release"
+        ]
+    }
+};
+
+// Initialize or load battle data from localStorage
+let battleData = {
+    countries: {},
+    totalBattles: 0,
+    lastUpdated: new Date().toISOString()
+};
+
+// Initialize country data
+function initializeCountryData() {
+    // Load existing data from localStorage
+    const savedData = localStorage.getItem('asianBattleRoyaleData');
+    if (savedData) {
+        battleData = JSON.parse(savedData);
+    }
+    
+    // Cleanup: remove mistaken "+Lebanon" entry from earlier typo so it doesn't appear on leaderboard
+    if (battleData.countries && battleData.countries["+Lebanon"]) {
+        delete battleData.countries["+Lebanon"];
+    }
+
+    // Initialize any new countries that weren't in saved data
+    Object.keys(asianCountries).forEach(country => {
+        if (!battleData.countries[country]) {
+            battleData.countries[country] = {
+                wins: 0,
+                losses: 0,
+                winPercentage: 50,
+                battlesPlayed: 0,
+                lastBattle: null
+            };
+        }
+    });
+
+    // // Force wins reset for specific countries
+    // ["South Korea", "North Korea"].forEach(c => {
+    //     const data = battleData.countries[c];
+    //     if (data && data.wins == 0) {
+    //         data.wins = 1;
+    //         const total = data.wins + data.losses;
+    //         data.winPercentage = total > 0 ? Math.round((data.wins / total) * 100) : 50;
+    //     }
+    // });
+    
+    saveData();
+}
+
+// Save data to localStorage
+function saveData() {
+    battleData.lastUpdated = new Date().toISOString();
+    localStorage.setItem('asianBattleRoyaleData', JSON.stringify(battleData));
+}
+
+// Alias for saveData
+function saveBattleData() {
+    saveData();
+}
+
+// Calculate win percentage based on wins and losses
+function calculateWinPercentage(country1, country2) {
+    const country1Data = battleData.countries[country1];
+    const country2Data = battleData.countries[country2];
+    const w1 = country1Data.wins || 0;
+    const w2 = country2Data.wins || 0;
+    // If same wins -> perfectly even
+    if (w1 === w2) {
+        return { country1: 50, country2: 50 };
+    }
+    const winDiff = Math.abs(w1 - w2); // difference in raw wins
+    // Shift is 3% per win difference (your specified logic)
+    let shift = winDiff * 3;
+    // Apply shift toward higher-wins country
+    let p1 = 50 + (w1 > w2 ? shift : -shift);
+    // Basic bounding so we never exceed 0..100 (extreme long-term gaps)
+    if (p1 < 0) p1 = 0; if (p1 > 100) p1 = 100;
+    const p2 = 100 - p1;
+    return { country1: Math.round(p1), country2: Math.round(p2) };
+}
+
+// Generate sarcastic AI commentary based on countries and battle context
+function generateCommentary(country1, country2, winner, percentages, battleRandom) {
+    const winnerInfo = asianCountries[winner];
+    const loser = winner === country1 ? country2 : country1;
+    const loserInfo = asianCountries[loser];
+    
+    const sarcasticOpeners = [
+        "Well, well, well... arena eyes locked in.",
+        "Breaking: the crowd expected fire and still showed up.",
+        "POV: you pressed Start and chaos said 'bet'.",
+        "Hold onto your instant noodles, gamers—",
+        "Certified brainrot intro loading...",
+        "Plot twist loading… maybe.",
+        "Algorithm scanned this matchup and whispered: 'spicy'.",
+        "Bombardiro crocodilo.",
+        "Alert: drama meter warming up fast.",
+        "If you predicted this, you get a cookie.",
+        "Somewhere, a spreadsheet just nodded knowingly.",
+        "The prophecy hummed: 'soon'.",
+        "This is what happens when you let the AI cook.",
+        "Spectator chat scrolling at unsafe speed.",
+        "If you blinked, momentum almost shifted.",
+        "Tension building like a budget sequel.",
+        "Narrator voice: 'Everyone felt that one.'",
+        "This intro brought to you by the letter 'W'.",
+        "If this was a movie, it'd already be greenlit for a sequel.",
+        "Twist potential detected in the upper atmosphere.",
+        "Welcome to the 'expected outcome' speedrun (or is it?).",
+        "AI: 'Simulated 10k times. Still entertaining.'",
+        "If you bet on this, you're investing in inevitability.",
+        "Shock value pending authorization...",
+        "This battle brought to you by the word 'clash'.",
+        "If you wanted drama, you're in the right lobby.",
+        "Hype train accelerating—no brakes installed.",
+        "Humidity: rising. Stakes: higher.",
+        "If this was chess, it's mid–game fireworks.",
+        "The only thing more certain is taxes."
+    ];
+    
+    const winnerComments = [
+        `${winner} unleashes ${winnerInfo.attacks[Math.floor(Math.random() * winnerInfo.attacks.length)]} for a clean W.`,
+        `${winner} just speed-ran the lobby because ${winnerInfo.specialty.toLowerCase()}.`,
+        `W for ${winner}: their ${winnerInfo.strengths[Math.floor(Math.random() * winnerInfo.strengths.length)]} diffed the matchup.`,
+        `${winner} said "combo time" and that ${winnerInfo.strengths[Math.floor(Math.random() * winnerInfo.strengths.length)]} landed hard.`,
+        `${winner} farming highlight reels with ${winnerInfo.attacks[Math.floor(Math.random() * winnerInfo.attacks.length)]}.`,
+        `${winner} = main character energy. ${loser} = side quest today.`,
+        `${winner} pressed one button: ${winnerInfo.attacks[Math.floor(Math.random() * winnerInfo.attacks.length)]}. Frame perfect.`,
+        `${winner} just unlocked the 'easy mode' achievement.`,
+        `${winner} flexed so hard, the server lagged.`,
+        `${winner} didn't break a sweat. The sweat broke itself.`,
+        `${winner} called their mom to say 'I won again.'`,
+        `${winner} just speed-ran the patch notes.`,
+        `${winner} made it look like a tutorial level.`,
+        `${winner} is now eligible for a Nobel Prize in 'Winning'.`,
+        `${winner} just got a sponsorship from Victory Water.`,
+        `${winner} is the reason the scoreboard exists.`,
+        `${winner} just invented a new way to win: 'Just show up.'`,
+        `${winner} is now trending on 'WinnersOnly.com'.`,
+        `${winner} just got a shoutout from the algorithm itself.`,
+        `${winner} made the highlight reel, the blooper reel, and the credits.`,
+        `${winner} just got a badge: 'Unbothered, Moisturized, Winning.'`,
+        `${winner} is now the official face of 'Victory'.`,
+        `${winner} just got a call from Hollywood: 'Want a biopic?'`,
+        `${winner} just made the loser question their life choices.`,
+        `${winner} is now banned from losing for being too good.`,
+        `${winner} just got a new nickname: 'The Unlosable.'`,
+        `${winner} just made the scoreboard cry tears of joy.`,
+        `${winner} just got a new emote: 'Victory Dab.'`,
+        `${winner} just made the game uninstall itself for being too easy.`
+    ];
+    
+    const loserComments = [
+        `${loser} tried using ${loserInfo.strengths[Math.floor(Math.random() * loserInfo.strengths.length)]}. Patch notes said: not enough.`,
+        `${loser} loaded in with hope and a dream. Server denied both.`,
+        `${loser} looked at their ${loserInfo.specialty.toLowerCase()} and still queued. Respect the courage.`,
+        `${loser} softly mutters "skill issue" at the mirror.`,
+        `${loser} picked the ${loserInfo.strengths[0]} strat. RNG replied: nah.`,
+        `${loser} got hit with textbook momentum drain. GG go next.`,
+        `${loser} tried a plot twist arc. Writers cut it.`,
+        `${loser} just got a participation trophy (it's invisible).`,
+        `${loser} tried to phone a friend. The friend hung up.`,
+        `${loser} asked for a rematch. The universe said 'no.'`,
+        `${loser} tried to alt+F4 reality.`,
+        `${loser} just got a new title: 'Professional Tryer.'`,
+        `${loser} is now trending on 'L.com'.`,
+        `${loser} just got a shoutout from the patch notes: 'Try again.'`,
+        `${loser} tried to speedrun losing. PB achieved.`,
+        `${loser} just got a badge: 'Unlucky, Unbothered, Unwinning.'`,
+        `${loser} is now the official face of 'Try Again.'`,
+        `${loser} just got a call from Hollywood: 'Want a redemption arc?'`,
+        `${loser} just made the winner question nothing at all.`,
+        `${loser} is now banned from winning for being too unlucky.`,
+        `${loser} just got a new nickname: 'The Unwinnable.'`,
+        `${loser} just made the scoreboard cry tears of sadness.`,
+        `${loser} just got a new emote: 'Defeat Shrug.'`,
+        `${loser} just made the game uninstall itself for being too hard.`
+    ];
+    
+    const randomRollComments = [
+        `RNG rolled ${battleRandom}%. Needed ${winner === country1 ? '≤' + percentages.country1 : '>' + percentages.country1}%. Math said: proceed.`,
+        `${battleRandom}% roll just speed-ran diplomacy.`,
+        `Dice engine spat out ${battleRandom}%. Lore rewritten instantly.`,
+        `${battleRandom}% appeared. Chat collectively typed 'based'.`,
+        `A humble ${battleRandom}% decided the timeline. Butterfly effect unlocked.`,
+        `${battleRandom}%: the invisible MVP of this match.`,
+        `Probability check: ${battleRandom}%. Outcome: cinematic but still mid.`,
+        `RNG gods rolled ${battleRandom}%. The crowd rolled their eyes.`,
+        `${battleRandom}%: the real plot device nobody asked for.`,
+        `${battleRandom}% just got a sponsorship from 'Random.org'.`,
+        `${battleRandom}%: the only stat that matters today.`,
+        `${battleRandom}%: the reason the winner won and the loser lost.`,
+        `${battleRandom}%: the new currency of disappointment.`,
+        `${battleRandom}%: the only thing more random is my lunch order.`,
+        `${battleRandom}%: the official number of 'meh'.`,
+        `${battleRandom}%: the reason the scoreboard exists.`,
+        `${battleRandom}%: the new patch note nobody read.`,
+        `${battleRandom}%: the only thing more certain is uncertainty.`,
+        `${battleRandom}%: the MVP of the simulation.`,
+        `${battleRandom}%: the new world record for randomness.`,
+        `${battleRandom}%: the only thing trending in the algorithm.`,
+        `${battleRandom}%: the official sponsor of this outcome.`,
+        `${battleRandom}%: the reason the hype train derailed.`,
+        `${battleRandom}%: the new face of 'It is what it is.'`
+    ];
+    
+    const commentary = [
+        sarcasticOpeners[Math.floor(Math.random() * sarcasticOpeners.length)],
+        winnerComments[Math.floor(Math.random() * winnerComments.length)],
+        randomRollComments[Math.floor(Math.random() * randomRollComments.length)],
+        loserComments[Math.floor(Math.random() * loserComments.length)]
+    ].join(' ');
+    
+    return commentary;
+}
+
+// Export functions for game.js
+window.asianCountries = asianCountries;
+window.battleData = battleData;
+window.initializeCountryData = initializeCountryData;
+window.calculateWinPercentage = calculateWinPercentage;
+window.generateCommentary = generateCommentary;
+window.saveData = saveData;
+window.saveBattleData = saveBattleData;
+window.saveData = saveData;
+window.calculateWinPercentage = calculateWinPercentage;
+window.generateCommentary = generateCommentary;

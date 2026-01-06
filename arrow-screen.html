@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=0.8, maximum-scale=0.9, user-scalable=0" />
+<title>Arrow Spinner</title>
+<link rel="stylesheet" href="style.css" />
+<style>
+body {display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;font-family:'Roboto Mono',monospace;color:#e6f6ff;overflow:hidden;padding-bottom:140px; zoom: 0.8;}
+body::before{content:"";position:fixed;inset:0;background:linear-gradient(135deg,rgba(0,40,65,0.85),rgba(0,18,32,0.85)),url('wmremove-transformed(2).jpeg') center/cover no-repeat;z-index:-2;filter:saturate(115%) contrast(105%);} 
+body::after{content:"";position:fixed;inset:0;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,0.08),transparent 60%),radial-gradient(circle at 70% 70%,rgba(255,215,0,0.06),transparent 65%);mix-blend-mode:overlay;pointer-events:none;z-index:-1;}
+canvas {border:2px solid rgba(255,215,0,0.4);background:rgba(0,0,0,0.25);backdrop-filter:blur(4px);border-radius:50%;box-shadow:0 8px 24px -6px rgba(0,0,0,0.6),0 0 28px -4px rgba(255,215,0,0.4),inset 0 0 18px -6px rgba(255,215,0,0.5);}
+#spinBtn {margin-top:32px;padding:16px 38px;font-size:1.05rem;font-weight:700;font-family:'Orbitron',sans-serif;background:linear-gradient(135deg,#ff930f,#ff5f00);color:#fff;border:none;border-radius:44px;cursor:pointer;letter-spacing:.5px;box-shadow:0 4px 20px -4px rgba(0,0,0,0.65),0 0 22px -4px rgba(255,140,0,0.85);transition:.25s ease;}
+#spinBtn:hover {transform:translateY(-3px);box-shadow:0 6px 28px -6px rgba(0,0,0,0.7),0 0 30px -2px rgba(255,160,0,0.95);} 
+.spinner-wrapper{display:flex;flex-direction:column;align-items:center;position:relative;}
+#chosen-flag{position:absolute;top:-130px;left:50%;transform:translateX(-50%);width:160px;height:110px;border:4px solid #ffd700;border-radius:18px;background:#000 center/contain no-repeat;box-shadow:0 0 22px rgba(255,215,0,0.65);display:none;}
+.footer-hint{margin-top:18px;font-size:.7rem;opacity:.68;letter-spacing:.5px;text-transform:uppercase;font-family:'Orbitron',sans-serif;}
+.screen-switch{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);} /* override */
+</style>
+</head>
+<body>
+    <div id="chosen-flag"></div>
+    <!-- Made width and height equal so the container is a perfect circle -->
+    <canvas id="spinner" width="360" height="360"></canvas>
+    <button id="spinBtn">🎯 Spin the Arrow</button>
+    <div class="footer-hint">Result copied to clipboard after spin</div>
+</div>
+<div class="screen-switch">
+    <button class="switch-btn" onclick="window.location.href='wheel-screen.html'">← Country Wheel</button>
+    <button class="switch-btn active" disabled>Arrow Spinner</button>
+    <button class="switch-btn" onclick="window.location.href='index.html'">Battle Arena →</button>
+</div>
+<div class="sound-control-floating" id="sound-control" style="display:none;">
+    <span>🔊</span>
+    <input type="range" id="master-volume" min="0" max="100" value="90">
+    <span class="vol-value" id="vol-value">90%</span>
+</div>
+<script src="countries.js"></script>
+<script>
+const canvas=document.getElementById('spinner');
+const ctx=canvas.getContext('2d');
+// Centralized arrow style config (adjust colors here if you want a different theme)
+const ARROW_COLORS = ['#ffea00','#ffc107','#ff6f00']; // gradient for head
+const ARROW_SHAFT_COLOR = '#ffe082'; // visible main shaft color
+const ARROW_SHADOW = 'rgba(255,193,7,0.50)';
+// Outline colors for visibility after background removal
+const ARROW_OUTLINE_DARK = '#1a1a1f'; // outer stroke
+const ARROW_OUTLINE_LIGHT = 'rgba(255,255,255,0.85)'; // inner highlight stroke
+const ARROW_OUTLINE_DARK_WIDTH = 10; // px
+const ARROW_OUTLINE_LIGHT_WIDTH = 4; // px
+// Center coordinates (no vertical offset now that canvas is a circle)
+const centerX=canvas.width/2;const centerY=canvas.height/2;
+const arrowLength=210; // adjust for larger circular canvas
+let angle=0;let spinning=false;let animationFrameId;
+function buildArrowGradient(context){const grad=context.createLinearGradient(-46,-arrowLength/2,46,arrowLength/2);grad.addColorStop(0,ARROW_COLORS[0]);grad.addColorStop(.5,ARROW_COLORS[1]);grad.addColorStop(1,ARROW_COLORS[2]);return grad;}
+function drawArrow(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.save();
+    ctx.translate(centerX,centerY);
+    ctx.rotate(angle);
+    ctx.lineCap='round';
+
+    // ---- Shaft with outlines ----
+    const shaftStartY = arrowLength/2;
+    const shaftEndY = -arrowLength/2+46;
+    // Outer dark outline
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0,shaftStartY);
+    ctx.lineTo(0,shaftEndY);
+    ctx.strokeStyle=ARROW_OUTLINE_DARK;
+    ctx.lineWidth=ARROW_OUTLINE_DARK_WIDTH + 4; // a bit wider than declared to create halo
+    ctx.shadowColor='transparent';
+    ctx.stroke();
+    ctx.restore();
+    // Inner light outline
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0,shaftStartY);
+    ctx.lineTo(0,shaftEndY);
+    ctx.strokeStyle=ARROW_OUTLINE_LIGHT;
+    ctx.lineWidth=ARROW_OUTLINE_LIGHT_WIDTH + 2; // slight expansion
+    ctx.shadowColor='transparent';
+    ctx.stroke();
+    ctx.restore();
+    // Main shaft stroke with glow
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0,shaftStartY);
+    ctx.lineTo(0,shaftEndY);
+    ctx.strokeStyle=ARROW_SHAFT_COLOR;
+    ctx.lineWidth=14;
+    ctx.shadowColor=ARROW_SHADOW;
+    ctx.shadowBlur=24;
+    ctx.stroke();
+    ctx.restore();
+
+    // ---- Head path (triangle) ----
+    const headPath = new Path2D();
+    headPath.moveTo(0,-arrowLength/2);
+    headPath.lineTo(46,-arrowLength/2+52);
+    headPath.lineTo(-46,-arrowLength/2+52);
+    headPath.closePath();
+
+    // Fill first
+    ctx.save();
+    ctx.fillStyle=buildArrowGradient(ctx);
+    ctx.shadowColor=ARROW_SHADOW;
+    ctx.shadowBlur=26;
+    ctx.fill(headPath);
+    ctx.restore();
+    // Dark outer outline
+    ctx.save();
+    ctx.lineJoin='round';
+    ctx.strokeStyle=ARROW_OUTLINE_DARK;
+    ctx.lineWidth=ARROW_OUTLINE_DARK_WIDTH;
+    ctx.shadowColor='transparent';
+    ctx.stroke(headPath);
+    ctx.restore();
+    // Light inner outline
+    ctx.save();
+    ctx.lineJoin='round';
+    ctx.strokeStyle=ARROW_OUTLINE_LIGHT;
+    ctx.lineWidth=ARROW_OUTLINE_LIGHT_WIDTH;
+    ctx.shadowColor='transparent';
+    ctx.stroke(headPath);
+    ctx.restore();
+    ctx.restore();
+}
+function showFlag(){
+    // If this page load is a reload, drop any previous wheel selection
+    try{const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];const reloaded = nav ? nav.type==='reload' : (performance.navigation && performance.navigation.type===performance.navigation.TYPE_RELOAD);if(reloaded){localStorage.removeItem('wheelSelectedCountry');}}catch(e){}
+    try{
+        const chosen=localStorage.getItem('wheelSelectedCountry');
+        const holder=document.getElementById('chosen-flag');
+        if(!holder)return;
+        const currentContinent = getCurrentContinent();
+        const continentCountries = getCountriesByContinent(currentContinent);
+        if(!chosen||!continentCountries||!continentCountries[chosen]){holder.style.display='none';return;}
+        holder.style.display='block';
+        holder.style.backgroundImage=`url(${continentCountries[chosen].flag})`;
+        // Dynamic scaling based on current leaderboard rank (higher rank → larger flag)
+        let scale=1; // default
+        try {
+            const raw=localStorage.getItem('asianBattleRoyaleData');
+            if(raw){
+                const data=JSON.parse(raw);
+                if(data&&data.continents&&data.continents[currentContinent]){
+                    const continentData = data.continents[currentContinent];
+                    // build active list sorted like leaderboard logic (wins desc, losses asc)
+                    const entries=Object.entries(continentData.countries).filter(([_,d])=>!d.eliminated);
+                    entries.sort((a,b)=>{const aw=(a[1].wins||0), bw=(b[1].wins||0); if(bw!==aw) return bw-aw; const al=(a[1].losses||0), bl=(b[1].losses||0); return al-bl;});
+                    const idx=entries.findIndex(e=>e[0]===chosen);
+                    if(idx>-1){
+                        const rankRatio = 1 - (idx / Math.max(1, entries.length-1)); // 1 for top, 0 for bottom
+                        scale = 0.75 + rankRatio * 0.55; // range ~0.75 → 1.3
+                    }
+                }
+            }
+        }catch(e){}
+        holder.style.transform = `translateX(-50%) scale(${scale.toFixed(3)})`;
+    }catch(e){}
+}
+function copyArrowToClipboard(){
+    try{
+        const tempCanvas=document.createElement('canvas');
+        tempCanvas.width=canvas.width;tempCanvas.height=canvas.height;
+        const tctx=tempCanvas.getContext('2d');
+        tctx.translate(centerX,centerY);
+        tctx.rotate(angle);
+    tctx.lineCap='round';
+    const shaftStartY = arrowLength/2;
+    const shaftEndY = -arrowLength/2+46;
+    // Outlines for shaft
+    tctx.beginPath();tctx.moveTo(0,shaftStartY);tctx.lineTo(0,shaftEndY);tctx.strokeStyle=ARROW_OUTLINE_DARK;tctx.lineWidth=ARROW_OUTLINE_DARK_WIDTH+4;tctx.stroke();
+    tctx.beginPath();tctx.moveTo(0,shaftStartY);tctx.lineTo(0,shaftEndY);tctx.strokeStyle=ARROW_OUTLINE_LIGHT;tctx.lineWidth=ARROW_OUTLINE_LIGHT_WIDTH+2;tctx.stroke();
+    // Main shaft
+    tctx.beginPath();tctx.moveTo(0,shaftStartY);tctx.lineTo(0,shaftEndY);tctx.strokeStyle=ARROW_SHAFT_COLOR;tctx.lineWidth=14;tctx.stroke();
+    // Head path
+    const headPath = new Path2D();
+    headPath.moveTo(0,-arrowLength/2);
+    headPath.lineTo(46,-arrowLength/2+52);
+    headPath.lineTo(-46,-arrowLength/2+52);
+    headPath.closePath();
+    // Fill
+    tctx.fillStyle=buildArrowGradient(tctx);
+    tctx.fill(headPath);
+    // Outlines
+    tctx.lineJoin='round';
+    tctx.strokeStyle=ARROW_OUTLINE_DARK; tctx.lineWidth=ARROW_OUTLINE_DARK_WIDTH; tctx.stroke(headPath);
+    tctx.strokeStyle=ARROW_OUTLINE_LIGHT; tctx.lineWidth=ARROW_OUTLINE_LIGHT_WIDTH; tctx.stroke(headPath);
+        tempCanvas.toBlob(async function(blob){
+            if(!blob) return;
+            const item=new ClipboardItem({'image/png':blob});
+            try { await navigator.clipboard.write([item]); }
+            catch(err){
+                // Fallback: copy data URL as text so user can paste somewhere if direct image copy blocked
+                try { const dataURL=tempCanvas.toDataURL('image/png'); await navigator.clipboard.writeText(dataURL); } catch(e) {}
+            }
+        });
+    }catch(e){ /* swallow */ }
+}
+function spin(){if(spinning)return;spinning=true;const fullRotations=Math.floor(Math.random()*3)+4;const extraAngle=Math.random()*Math.PI*2;const targetAngle=fullRotations*Math.PI*2+extraAngle;const duration=2600+Math.random()*900;const startTime=performance.now();const startAngle=angle;function animate(time){const elapsed=time-startTime;const progress=Math.min(elapsed/duration,1);const eased=1-Math.pow(1-progress,3);angle=startAngle+eased*targetAngle;drawArrow();if(progress<1){animationFrameId=requestAnimationFrame(animate);}else{spinning=false;copyArrowToClipboard();}}animationFrameId=requestAnimationFrame(animate);}showFlag();drawArrow();document.getElementById('spinBtn').addEventListener('click',spin);
+</script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=0.8, maximum-scale=0.9, user-scalable=0">
+    <title>Country Battle Royale</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Access Key Modal -->
+    <div id="accessKeyModal" class="access-modal">
+        <div class="access-modal-content">
+            <button class="access-modal-close" id="accessModalClose" style="display:none;">×</button>
+            <h2>🔐 Choose Your Access Tier</h2>
+            <p>Select a tier that matches your needs</p>
+            
+            <!-- Pricing Tiers -->
+            <div class="tier-container">
+                <!-- Ultimate Tier -->
+                <div class="tier-card tier-ultimate">
+                    <div class="tier-badge">🏆 BEST VALUE</div>
+                    <h3>Ultimate Access</h3>
+                    <div class="tier-price">€12.99</div>
+                    <ul class="tier-features">
+                        <li>✅ All Continents</li>
+                        <li>✅ All Features</li>
+                        <li>✅ Remove unlimited countries</li>
+                        <li>✅ Lifetime updates</li>
+                    </ul>
+                    <button class="tier-btn tier-btn-ultimate" data-tier="ULTIMATE">Get Ultimate Access</button>
+                </div>
+                
+                <!-- Standard Tier -->
+                <div class="tier-card tier-standard">
+                    <h3>Standard Access</h3>
+                    <div class="tier-price">€4.99</div>
+                    <ul class="tier-features">
+                        <li>✅ Single Continent <strong>OR</strong> Whole World</li>
+                        <li>✅ All Features</li>
+                        <li>✅ Remove up to 50 countries</li>
+                    </ul>
+                    <button class="tier-btn tier-btn-standard" data-tier="STANDARD">Get Standard Access</button>
+                    <p class="tier-note">Choose: Americas, Europe, Asia+Australia, Africa, or World</p>
+                </div>
+            </div>
+            
+            <div class="access-divider">
+                <span>Already have a key?</span>
+            </div>
+            
+            <div class="access-input-group">
+                <input type="text" id="accessKeyInput" placeholder="Enter your access key..." autocomplete="off">
+                <button id="submitAccessKey" class="access-btn access-btn-primary">Activate Key</button>
+            </div>
+            
+            <p class="coffee-hint">💡 After purchase, you'll receive an access key via email</p>
+        </div>
+    </div>
+    <style>
+        .battle-mode-selector {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,20,40,0.9);
+            border: 2px solid rgba(255,215,0,0.5);
+            border-radius: 12px;
+            padding: 12px 16px;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+        }
+        .battle-mode-selector label {
+            display: block;
+            font-size: 0.75rem;
+            color: #ffd700;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        .battle-mode-selector select {
+            background: rgba(0,40,80,0.8);
+            color: #e6f6ff;
+            border: 1px solid rgba(255,215,0,0.3);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.85rem;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .battle-mode-selector select:hover {
+            border-color: rgba(255,215,0,0.6);
+            background: rgba(0,50,100,0.9);
+        }
+        .battle-mode-selector select:focus {
+            border-color: #ffd700;
+            box-shadow: 0 0 8px rgba(255,215,0,0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="battle-mode-selector">
+        <label for="battle-mode-select">Battle Mode:</label>
+        <select id="battle-mode-select">
+            <option value="simple">Simple</option>
+            <option value="advanced" selected>Advanced</option>
+        </select>
+    </div>
+
+    <div class="container">
+        <div class="game-area">
+            <!-- Country Selection -->
+            <div class="selection-panel">
+                <div class="country-selector">
+                    <h3>Select First Country</h3>
+                    <input type="text" id="search-country-1" class="country-search" placeholder="🔍 Search country..." style="display: none;">
+                    <div class="country-grid" id="country-grid-1"></div>
+                    <div class="selected-country" id="selected-1">
+                        <div class="country-ball-large" id="country-ball-1"></div>
+                        <span id="country-name-1">Select a country</span>
+                        <div class="stats" id="stats-1"></div>
+                    </div>
+                </div>
+                <div class="vs-section">
+                    <div class="vs-text">VS</div>
+                    <button id="battle-btn" class="battle-button" disabled>BATTLE! </button>
+                    <!-- Battle Speed Controls -->
+                    <div class="battle-controls" style="display: block;">
+                        <label for="battle-speed">Battle Speed:</label>
+                        <div class="speed-selector">
+                            <input type="range" id="battle-speed" min="1" max="3" value="2" step="1">
+                            <div class="speed-labels">
+                                <span>Slow</span>
+                                <span>Medium</span>
+                                <span>Fast</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="country-selector">
+                    <h3>Select Second Country</h3>
+                    <input type="text" id="search-country-2" class="country-search" placeholder="🔍 Search country...">
+                    <div class="selected-country" id="selected-2">
+                        <div class="country-ball-large" id="country-ball-2"></div>
+                        <span id="country-name-2">Select a country</span>
+                        <div class="stats" id="stats-2"></div>
+                    </div>
+                    <br>
+                    <div class="country-grid" id="country-grid-2"></div>
+                </div>
+            </div>
+
+            <!-- Battle Arena -->
+            <div class="battle-arena" id="battle-arena" style="display: none;">
+                <div class="arena-header">
+                    <h2>BATTLE ARENA</h2>
+                </div>
+                
+                <div class="fighters">
+                    <div class="fighter fighter-1">
+                        <div class="country-ball-battle" id="fighter-1"></div>
+                        <div class="fighter-info">
+                            <span class="fighter-name" id="fighter-name-1"></span>
+                            <div class="win-percentage" id="win-percentage-1"></div>
+                        </div>
+                    </div>
+                    <div class="battle-effects" id="battle-effects">
+                        <!-- Dynamic attack animations will appear here -->
+                    </div>
+                    <div class="mid-spacer" id="mid-spacer" style="display:none;"></div>
+
+                    <div class="fighter fighter-2">
+                        <div class="country-ball-battle" id="fighter-2"></div>
+                        <div class="fighter-info">
+                            <span class="fighter-name" id="fighter-name-2"></span>
+                            <div class="win-percentage" id="win-percentage-2"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="battle-result" id="battle-result" style="display: none;">
+                    <div class="winner-announcement" id="winner-announcement"></div>
+                    <button class="new-battle-btn" id="new-battle-btn">🔄 New Battle</button>
+                </div>
+                
+                <div class="commentary" id="commentary">
+                    Welcome to the Battle Arena!
+                </div>
+            </div>
+
+            <!-- Leaderboard -->
+                <div class="leaderboard">
+                <h3>🏅 Country Rankings</h3>
+                <div class="leaderboard-list" id="leaderboard"></div>
+                <button class="reset-btn" id="reset-btn">🔄 Reset All Stats</button>
+                <button class="restore-btn" id="restore-btn" style="display:none;">🩺 Bring Back Country</button>
+                <div class="restore-panel" id="restore-panel" style="display:none;">
+                    <div class="restore-header">Revive Eliminated Country</div>
+                    <select id="restore-select"></select>
+                    <div class="restore-actions">
+                        <button id="restore-confirm" class="restore-confirm">✅ Restore</button>
+                        <button id="restore-cancel" class="restore-cancel">✖ Cancel</button>
+                    </div>
+                    <div class="restore-hint">Only countries previously eliminated appear here.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="screen-switch">
+        <button class="switch-btn" onclick="window.location.href='wheel-screen.html'">← Country Wheel</button>
+        <button class="switch-btn" onclick="window.location.href='arrow-screen.html'">← Arrow Spinner</button>
+        <button class="switch-btn active" disabled>Battle Arena</button>
+    </div>
+    <!-- Spacer to ensure leaderboard buttons sit above navigation pill -->
+    <div style="height:40px"></div>
+
+    <!-- Global Sound Control -->
+    <div class="sound-control-floating" id="sound-control" style="display:none;">
+        <span>🔊</span>
+        <input type="range" id="master-volume" min="0" max="100" value="90">
+        <span class="vol-value" id="vol-value">90%</span>
+    </div>
+
+    <script src="countries.js"></script>
+    <script>
+        // Handle battle mode selection
+        document.addEventListener('DOMContentLoaded', () => {
+            const modeSelect = document.getElementById('battle-mode-select');
+            const battleControls = document.querySelector('.battle-controls');
+            if(modeSelect){
+                const savedMode = localStorage.getItem('battleMode') || 'advanced';
+                modeSelect.value = savedMode;
+                // Update controls visibility on mode change
+                modeSelect.addEventListener('change', (e) => {
+                    localStorage.setItem('battleMode', e.target.value);
+                    if (battleControls) {
+                        battleControls.style.display = e.target.value === 'simple' ? 'none' : 'block';
+                    }
+                });
+            }
+        });
+    </script>
+    <script src="game.js"></script>
+</body>
+</html>
