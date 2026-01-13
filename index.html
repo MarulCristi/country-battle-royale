@@ -15,6 +15,20 @@
             
             <!-- Pricing Tiers -->
             <div class="tier-container">
+                <!-- Trial Tier (FREE) -->
+                <div class="tier-card tier-trial" id="trialTierCard">
+                    <div class="tier-badge tier-badge-free">FREE TRIAL</div>
+                    <h3>Trial Mode</h3>
+                    <div class="tier-price">Free</div>
+                    <ul class="tier-features">
+                        <li>✅ Whole World only</li>
+                        <li>✅ 3 battles per day</li>
+                        <li>✅ Progress saved</li>
+                        <li>⚠️ Enforced sequence</li>
+                    </ul>
+                    <button class="tier-btn tier-btn-trial" data-tier="TRIAL">Start Free Trial</button>
+                </div>
+                
                 <!-- Ultimate Tier -->
                 <div class="tier-card tier-ultimate">
                     <div class="tier-badge">BEST VALUE</div>
@@ -226,6 +240,158 @@
 
     <script src="countries.js"></script>
     <script>
+        // Trial mode support - use constants from game.js
+        function isTrialModeLocal() {
+            return localStorage.getItem('countryBattleRoyale_trialMode') === 'true';
+        }
+        
+        function getTrialSequenceStepLocal() {
+            return localStorage.getItem('countryBattleRoyale_trialSequence') || 'wheel';
+        }
+        
+        function hasTrialBattlesRemainingLocal() {
+            const used = parseInt(localStorage.getItem('countryBattleRoyale_trialBattles') || '0', 10);
+            return used < 3;
+        }
+        
+        function showTrialLimitMessage() {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.9);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 10000;
+            `;
+            
+            const content = document.createElement('div');
+            content.style.cssText = `
+                background: linear-gradient(135deg, rgba(15,32,55,0.95), rgba(32,58,67,0.95));
+                padding: 40px;
+                border-radius: 20px;
+                border: 2px solid rgba(231,76,60,0.6);
+                box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+                text-align: center;
+                max-width: 500px;
+            `;
+            
+            content.innerHTML = `
+                <h2 style="font-family: 'Orbitron', sans-serif; color: #e74c3c; margin-bottom: 20px;">
+                    🚫 Daily Limit Reached
+                </h2>
+                <p style="color: #e6f6ff; font-size: 1.1rem; margin-bottom: 25px;">
+                    You've used all 3 trial battles for today!
+                </p>
+                <p style="color: #b0d4f1; font-size: 0.95rem; margin-bottom: 30px;">
+                    Come back tomorrow for 3 more battles, or upgrade to unlimited access.
+                </p>
+                <button onclick="document.getElementById('accessKeyModal').classList.add('active')" style="
+                    padding: 15px 30px;
+                    background: linear-gradient(135deg, #ffd700, #ff9800);
+                    color: #1a1a1a;
+                    border: none;
+                    border-radius: 10px;
+                    font-family: 'Orbitron', sans-serif;
+                    font-size: 1rem;
+                    font-weight: 700;
+                    cursor: pointer;
+                    margin-right: 10px;
+                ">Upgrade Now</button>
+                <button onclick="window.location.href='wheel-screen.html'" style="
+                    padding: 15px 30px;
+                    background: linear-gradient(135deg, #3498db, #2980b9);
+                    color: white;
+                    border: none;
+                    border-radius: 10px;
+                    font-family: 'Orbitron', sans-serif;
+                    font-size: 1rem;
+                    font-weight: 700;
+                    cursor: pointer;
+                ">← Back to Wheel</button>
+            `;
+            
+            modal.appendChild(content);
+            document.body.appendChild(modal);
+        }
+        
+        // Trial mode enforcement
+        if (isTrialModeLocal()) {
+            const currentStep = getTrialSequenceStepLocal();
+            
+            // Check if they have battles remaining
+            if (!hasTrialBattlesRemainingLocal()) {
+                // Show limit message and prevent battle
+                showTrialLimitMessage();
+            } else if (currentStep !== 'battle') {
+                // Not at the battle step, redirect back to wheel after a delay
+                setTimeout(() => {
+                    window.location.href = 'wheel-screen.html';
+                }, 1500);
+            } else {
+                // Hide navigation buttons
+                const switchButtons = document.querySelectorAll('.screen-switch .switch-btn');
+                switchButtons.forEach(btn => {
+                    if (!btn.disabled) {
+                        btn.style.display = 'none';
+                    }
+                });
+                
+                // Hide battle mode selector
+                const modeSelector = document.querySelector('.battle-mode-selector');
+                if (modeSelector) {
+                    modeSelector.style.display = 'none';
+                }
+                
+                // Add trial info banner
+                const trialInfo = document.createElement('div');
+                trialInfo.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: linear-gradient(135deg, #2ecc71, #27ae60);
+                    color: white;
+                    padding: 10px 20px;
+                    border-radius: 10px;
+                    font-family: 'Orbitron', sans-serif;
+                    font-size: 0.85rem;
+                    z-index: 100;
+                    box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+                    text-align: center;
+                `;
+                const battlesUsed = parseInt(localStorage.getItem('countryBattleRoyale_trialBattles') || '0', 10);
+                const battlesRemaining = 3 - battlesUsed;
+                trialInfo.innerHTML = `Trial Mode | Step 3: Battle | ${battlesRemaining}/3 Battles Remaining`;
+                document.body.appendChild(trialInfo);
+                
+                // Auto-load the countries from trial storage
+                window.addEventListener('load', () => {
+                    setTimeout(() => {
+                        const country1 = localStorage.getItem('countryBattleRoyale_trialCountry1');
+                        const country2 = localStorage.getItem('countryBattleRoyale_trialCountry2');
+                        
+                        if (country1 && country2 && window.selectCountryForSlot) {
+                            // Auto-select countries
+                            window.selectCountryForSlot(1, country1);
+                            window.selectCountryForSlot(2, country2);
+                            
+                            // Auto-start battle after a short delay
+                            setTimeout(() => {
+                                const battleBtn = document.getElementById('battle-btn');
+                                if (battleBtn && !battleBtn.disabled && window.startBattle) {
+                                    window.startBattle();
+                                }
+                            }, 1000);
+                        }
+                    }, 500);
+                });
+            }
+        }
+        
         // Handle battle mode selection
         document.addEventListener('DOMContentLoaded', () => {
             const modeSelect = document.getElementById('battle-mode-select');

@@ -15,6 +15,20 @@
             <p>Select a tier that matches your needs</p>
             
             <div class="tier-container">
+                <!-- Trial Tier (FREE) -->
+                <div class="tier-card tier-trial" id="trialTierCard">
+                    <div class="tier-badge tier-badge-free">FREE TRIAL</div>
+                    <h3>Trial Mode</h3>
+                    <div class="tier-price">Free</div>
+                    <ul class="tier-features">
+                        <li>✅ Whole World only</li>
+                        <li>✅ 3 battles per day</li>
+                        <li>✅ Progress saved</li>
+                        <li>⚠️ Enforced sequence</li>
+                    </ul>
+                    <button class="tier-btn tier-btn-trial" data-tier="TRIAL">Start Free Trial</button>
+                </div>
+                
                 <div class="tier-card tier-ultimate">
                     <div class="tier-badge">BEST VALUE</div>
                     <h3>Ultimate Access</h3>
@@ -50,7 +64,7 @@
                 <button id="submitAccessKey" class="access-btn access-btn-primary">Activate Key</button>
             </div>
             
-            <p class="coffee-hint">💡 After purchase, you'll receive an access key via email</p>
+            <p class="coffee-hint">💡 After purchase, join my discord server and send me a message to receive your key.</p>
         </div>
     </div>
     
@@ -175,6 +189,100 @@
     const ACCESS_KEY_STORAGE = 'countryBattleRoyale_accessKey';
     const ACCESS_TIER_STORAGE = 'countryBattleRoyale_accessTier';
     
+    // Trial mode check functions - use string literals to avoid conflicts with game.js
+    function isTrialMode() {
+        return localStorage.getItem('countryBattleRoyale_trialMode') === 'true';
+    }
+    
+    function getTrialSequenceStep() {
+        return localStorage.getItem('countryBattleRoyale_trialSequence') || 'wheel';
+    }
+    
+    function setTrialSequenceStep(step) {
+        localStorage.setItem('countryBattleRoyale_trialSequence', step);
+    }
+    
+    function hasTrialBattlesRemaining() {
+        const used = parseInt(localStorage.getItem('countryBattleRoyale_trialBattles') || '0', 10);
+        return used < 3;
+    }
+    
+    function showTrialLimitMessage() {
+        const modal = document.createElement('div');
+        modal.id = 'trialLimitModal';
+        modal.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        `;
+        
+        const content = document.createElement('div');
+        content.style.cssText = `
+            background: linear-gradient(135deg, rgba(15,32,55,0.95), rgba(32,58,67,0.95));
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid rgba(231,76,60,0.6);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            text-align: center;
+            max-width: 500px;
+        `;
+        
+        content.innerHTML = `
+            <h2 style="font-family: 'Orbitron', sans-serif; color: #e74c3c; margin-bottom: 20px;">
+                🚫 Daily Limit Reached
+            </h2>
+            <p style="color: #e6f6ff; font-size: 1.1rem; margin-bottom: 25px;">
+                You've used all 3 trial battles for today!
+            </p>
+            <p style="color: #b0d4f1; font-size: 0.95rem; margin-bottom: 30px;">
+                Come back tomorrow for 3 more battles, or upgrade to unlimited access.
+            </p>
+            <button id="upgradeNowBtn" style="
+                padding: 15px 30px;
+                background: linear-gradient(135deg, #ffd700, #ff9800);
+                color: #1a1a1a;
+                border: none;
+                border-radius: 10px;
+                font-family: 'Orbitron', sans-serif;
+                font-size: 1rem;
+                font-weight: 700;
+                cursor: pointer;
+                margin-right: 10px;
+            ">Upgrade Now</button>
+            <button id="closeTrialLimitBtn" style="
+                padding: 15px 30px;
+                background: linear-gradient(135deg, #3498db, #2980b9);
+                color: white;
+                border: none;
+                border-radius: 10px;
+                font-family: 'Orbitron', sans-serif;
+                font-size: 1rem;
+                font-weight: 700;
+                cursor: pointer;
+            ">Close</button>
+        `;
+        
+        modal.appendChild(content);
+        document.body.appendChild(modal);
+        
+        // Add event listeners
+        document.getElementById('upgradeNowBtn').addEventListener('click', () => {
+            document.getElementById('trialLimitModal').remove();
+            showAccessModal();
+        });
+        
+        document.getElementById('closeTrialLimitBtn').addEventListener('click', () => {
+            document.getElementById('trialLimitModal').remove();
+        });
+    }
+    
     const VALID_ACCESS_KEYS = {
         'ULTIMATE2026': { tier: 'ULTIMATE', continents: ['all'] },
         'PREMIUM-ALL': { tier: 'ULTIMATE', continents: ['all'] },
@@ -198,6 +306,14 @@
     }
     
     function getAccessInfo() {
+        // Check if trial mode is enabled
+        if (isTrialMode()) {
+            return {
+                tier: 'TRIAL',
+                continents: ['all']
+            };
+        }
+        
         const storedKey = localStorage.getItem(ACCESS_KEY_STORAGE);
         if (storedKey && VALID_ACCESS_KEYS[storedKey]) {
             const keyInfo = VALID_ACCESS_KEYS[storedKey];
@@ -224,6 +340,11 @@
     function hasAccessToContinent(continent) {
         const accessInfo = getAccessInfo();
         if (!accessInfo) return false;
+        
+        // Trial mode: only 'all' (world) is accessible
+        if (isTrialMode()) {
+            return continent === 'all';
+        }
         
         // Ultimate tier: 'all' grants access to everything
         if (accessInfo.tier === 'ULTIMATE' && accessInfo.continents.includes('all')) {
@@ -279,6 +400,13 @@
     function initWheelAccessKeySystem() {
         const accessInfo = getAccessInfo();
         
+        // Hide trial tier card if user already used trial today
+        const trialUsedToday = localStorage.getItem('countryBattleRoyale_trialDate') === new Date().toDateString();
+        const trialCard = document.getElementById('trialTierCard');
+        if (trialCard && trialUsedToday) {
+            trialCard.style.display = 'none';
+        }
+        
         // Show/hide close button based on access status
         const closeBtn = document.getElementById('accessModalClose');
         if (closeBtn && accessInfo) {
@@ -305,6 +433,16 @@
                 if (VALID_ACCESS_KEYS[enteredKey]) {
                     const newKeyInfo = VALID_ACCESS_KEYS[enteredKey];
                     const existingKey = localStorage.getItem(ACCESS_KEY_STORAGE);
+                    
+                    // Disable trial mode when activating a paid key
+                    if (isTrialMode()) {
+                        localStorage.removeItem('countryBattleRoyale_trialMode');
+                        localStorage.removeItem('countryBattleRoyale_trialBattles');
+                        localStorage.removeItem('countryBattleRoyale_trialDate');
+                        localStorage.removeItem('countryBattleRoyale_trialSequence');
+                        localStorage.removeItem('countryBattleRoyale_trialCountry1');
+                        localStorage.removeItem('countryBattleRoyale_trialCountry2');
+                    }
                     
                     // Handle multiple keys or upgrade
                     if (existingKey && VALID_ACCESS_KEYS[existingKey]) {
@@ -360,8 +498,28 @@
         const tierButtons = document.querySelectorAll('[data-tier]');
         tierButtons.forEach(btn => {
             btn.addEventListener('click', () => {
-                window.open('https://www.buymeacoffee.com/yourusername', '_blank');
-                showNotification('\ud83d\udd04 Redirecting to payment...', 'info');
+                const tier = btn.getAttribute('data-tier');
+                
+                // Handle Trial tier
+                if (tier === 'TRIAL') {
+                    localStorage.setItem('countryBattleRoyale_trialMode', 'true');
+                    // Reset trial data
+                    const today = new Date().toDateString();
+                    localStorage.setItem('countryBattleRoyale_trialDate', today);
+                    localStorage.setItem('countryBattleRoyale_trialBattles', '0');
+                    setTrialSequenceStep('wheel');
+                    
+                    showNotification('✅ Trial Mode activated! You have 3 battles per day. Starting with Country Wheel...', 'success');
+                    hideAccessModal();
+                    
+                    // Reload page to apply trial restrictions
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1500);
+                    return;
+                }
+                
+                window.open('https://buymeacoffee.com/countrybattleroyale', '_blank');
             });
         });
         
@@ -474,6 +632,62 @@
         setupContinentSelector(); // This MUST run before wheel init to set correct continent in localStorage
     }
     
+    // Trial mode enforcement: disable continent selector and navigation buttons
+    if (isTrialMode()) {
+        // Check if they have battles remaining
+        if (!hasTrialBattlesRemaining()) {
+            showTrialLimitMessage();
+            // Disable wheel interaction
+            const wheelCanvas = document.getElementById('wheelCanvas');
+            if (wheelCanvas) {
+                wheelCanvas.style.pointerEvents = 'none';
+                wheelCanvas.style.opacity = '0.5';
+            }
+        }
+        
+        // Force world-only selection
+        const continentSelect = document.getElementById('continent-select');
+        if (continentSelect) {
+            continentSelect.value = 'all';
+            continentSelect.disabled = true;
+        }
+        
+        // Hide navigation buttons for trial users (enforced sequence)
+        const switchButtons = document.querySelectorAll('.screen-switch .switch-btn');
+        switchButtons.forEach(btn => {
+            if (!btn.disabled) {
+                btn.style.display = 'none';
+            }
+        });
+        
+        // Hide remove country button for trial users
+        const removeBtn = document.getElementById('removeCountryBtn');
+        if (removeBtn) {
+            removeBtn.style.display = 'none';
+        }
+        
+        // Add trial info banner
+        const trialInfo = document.createElement('div');
+        trialInfo.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            z-index: 100;
+            box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+            text-align: center;
+        `;
+        const battlesUsed = parseInt(localStorage.getItem('countryBattleRoyale_trialBattles') || '0', 10);
+        const battlesRemaining = 3 - battlesUsed;
+        trialInfo.innerHTML = `Trial Mode | Step 1: Country Wheel | ${battlesRemaining}/3 Battles Remaining`;
+        document.body.appendChild(trialInfo);
+    }
+    
     // ========== WHEEL SOUND SYSTEM ==========
     // Unified wheel spin sound system tied to global master volume (battleMasterVolume)
     const WHEEL_SOUND_FILE = 'Lucky wheel spin sound effect.mp3';
@@ -568,7 +782,15 @@ function resizeForViewport(){
     function drawWheel(){ctx.clearRect(0,0,canvas.width,canvas.height);if(!activeCountries.length){ctx.fillStyle='#fff';ctx.font='20px Orbitron';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('No Active Countries',radius,radius);return;}if(staticDirty||!staticWheelCanvas) buildStaticWheel();ctx.save();ctx.translate(radius,radius);ctx.rotate(currentRotation);ctx.drawImage(staticWheelCanvas,-radius,-radius);ctx.restore();}
     function easeOutQuint(t){ return 1 - Math.pow(1 - t, 5); }
     function spinWheel(){if(spinning||!activeCountries.length)return;spinning=true;document.getElementById('wheelResult').textContent='Spinning...';palette=buildPalette(activeCountries.length||1);staticDirty=true;buildStaticWheel();const fullRot=Math.floor(Math.random()*5)+8;const slice=Math.PI*2/activeCountries.length;const index=Math.floor(Math.random()*activeCountries.length);const indicator_angle=Math.PI*1.5;let desired_rotation=(indicator_angle-(index*slice+slice/2))%(Math.PI*2);desired_rotation=(desired_rotation+Math.PI*2)%(Math.PI*2);const total_spin=fullRot*Math.PI*2+((desired_rotation-currentRotation+Math.PI*2)%(Math.PI*2));const target=currentRotation+total_spin;const dur=4800+Math.random()*800;playWheelSound(dur);const start=performance.now();const startRot=currentRotation;function anim(ts){const prog=Math.min((ts-start)/dur,1);const eased=easeOutQuint(prog);currentRotation=startRot+(target-startRot)*eased;drawWheel();if(prog<1){requestAnimationFrame(anim);}else{currentRotation=target%(Math.PI*2);finalizeSelection();spinning=false;}}requestAnimationFrame(anim);} 
-    function finalizeSelection(){if(!activeCountries.length)return;const slice=Math.PI*2/activeCountries.length;const normalized=(Math.PI*1.5-currentRotation+Math.PI*2)%(Math.PI*2);const index=Math.floor(normalized/slice)%activeCountries.length;const chosen=activeCountries[index];localStorage.setItem('wheelSelectedCountry',chosen);const resultBox=document.getElementById('wheelResult');resultBox.textContent='Chosen: '+chosen;const flag=continentCountries[chosen]?.flag;const flagPrev=document.getElementById('flagPreview');if(flag){flagPrev.style.backgroundImage=`url(${flag})`;flagPrev.style.backgroundSize='110% 110%';flagPrev.style.backgroundPosition='center';flagPrev.style.display='block';}}
+    function finalizeSelection(){if(!activeCountries.length)return;const slice=Math.PI*2/activeCountries.length;const normalized=(Math.PI*1.5-currentRotation+Math.PI*2)%(Math.PI*2);const index=Math.floor(normalized/slice)%activeCountries.length;const chosen=activeCountries[index];localStorage.setItem('wheelSelectedCountry',chosen);const resultBox=document.getElementById('wheelResult');resultBox.textContent='Chosen: '+chosen;const flag=continentCountries[chosen]?.flag;const flagPrev=document.getElementById('flagPreview');if(flag){flagPrev.style.backgroundImage=`url(${flag})`;flagPrev.style.backgroundSize='110% 110%';flagPrev.style.backgroundPosition='center';flagPrev.style.display='block';}
+    // Trial mode: store country and enforce sequence
+    if (isTrialMode()) {
+        localStorage.setItem('countryBattleRoyale_trialCountry1', chosen);
+        setTrialSequenceStep('arrow');
+        setTimeout(() => {
+            window.location.href = 'arrow-screen.html';
+        }, 2000);
+    }}
     document.getElementById('wheelCanvas').addEventListener('click',spinWheel);
     // Clear stored wheel selection if this load is a page reload (not a fresh navigation)
     (function(){try{const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];const reloaded = nav ? nav.type==='reload' : (performance.navigation && performance.navigation.type===performance.navigation.TYPE_RELOAD);if(reloaded){localStorage.removeItem('wheelSelectedCountry');}}catch(e){/* ignore */}})();

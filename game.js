@@ -1,6 +1,9 @@
 // Access Key Management - Tier System
 const ACCESS_KEY_STORAGE = 'countryBattleRoyale_accessKey';
 const ACCESS_TIER_STORAGE = 'countryBattleRoyale_accessTier';
+const TRIAL_MODE_STORAGE = 'countryBattleRoyale_trialMode';
+const TRIAL_BATTLES_STORAGE = 'countryBattleRoyale_trialBattles';
+const TRIAL_DATE_STORAGE = 'countryBattleRoyale_trialDate';
 
 // Tier definitions
 const ACCESS_TIERS = {
@@ -17,8 +20,101 @@ const ACCESS_TIERS = {
         features: ['Single continent OR World', 'All features', 'Remove up to 50 countries'],
         continents: [], // will be set per key
         maxRemovals: 50
+    },
+    TRIAL: {
+        name: 'Trial Mode',
+        price: 'Free',
+        features: ['World only', '3 battles per day', 'Enforced sequence'],
+        continents: ['all'],
+        maxRemovals: 0,
+        maxBattlesPerDay: 3
     }
 };
+
+// Trial system functions
+function isTrialMode() {
+    return localStorage.getItem(TRIAL_MODE_STORAGE) === 'true';
+}
+
+function enableTrialMode() {
+    localStorage.setItem(TRIAL_MODE_STORAGE, 'true');
+    resetTrialBattlesIfNewDay();
+}
+
+function getTrialBattlesUsed() {
+    resetTrialBattlesIfNewDay();
+    return parseInt(localStorage.getItem(TRIAL_BATTLES_STORAGE) || '0', 10);
+}
+
+function getTrialBattlesRemaining() {
+    return ACCESS_TIERS.TRIAL.maxBattlesPerDay - getTrialBattlesUsed();
+}
+
+function incrementTrialBattle() {
+    const used = getTrialBattlesUsed();
+    localStorage.setItem(TRIAL_BATTLES_STORAGE, (used + 1).toString());
+}
+
+function hasTrialBattlesRemaining() {
+    return getTrialBattlesRemaining() > 0;
+}
+
+function resetTrialBattlesIfNewDay() {
+    const today = new Date().toDateString();
+    const storedDate = localStorage.getItem(TRIAL_DATE_STORAGE);
+    
+    if (storedDate !== today) {
+        localStorage.setItem(TRIAL_DATE_STORAGE, today);
+        localStorage.setItem(TRIAL_BATTLES_STORAGE, '0');
+    }
+}
+
+function disableTrialMode() {
+    localStorage.removeItem(TRIAL_MODE_STORAGE);
+    localStorage.removeItem(TRIAL_BATTLES_STORAGE);
+    localStorage.removeItem(TRIAL_DATE_STORAGE);
+}
+
+// Trial sequence management
+const TRIAL_SEQUENCE_STORAGE = 'countryBattleRoyale_trialSequence';
+const TRIAL_COUNTRY1_STORAGE = 'countryBattleRoyale_trialCountry1';
+const TRIAL_COUNTRY2_STORAGE = 'countryBattleRoyale_trialCountry2';
+
+function setTrialSequenceStep(step) {
+    // step: 'wheel', 'arrow', 'battle', or 'complete'
+    localStorage.setItem(TRIAL_SEQUENCE_STORAGE, step);
+}
+
+function getTrialSequenceStep() {
+    return localStorage.getItem(TRIAL_SEQUENCE_STORAGE) || 'wheel';
+}
+
+function setTrialCountry1(countryName) {
+    localStorage.setItem(TRIAL_COUNTRY1_STORAGE, countryName);
+}
+
+function getTrialCountry1() {
+    return localStorage.getItem(TRIAL_COUNTRY1_STORAGE);
+}
+
+function setTrialCountry2(countryName) {
+    localStorage.setItem(TRIAL_COUNTRY2_STORAGE, countryName);
+}
+
+function getTrialCountry2() {
+    return localStorage.getItem(TRIAL_COUNTRY2_STORAGE);
+}
+
+function clearTrialSequenceData() {
+    localStorage.removeItem(TRIAL_SEQUENCE_STORAGE);
+    localStorage.removeItem(TRIAL_COUNTRY1_STORAGE);
+    localStorage.removeItem(TRIAL_COUNTRY2_STORAGE);
+}
+
+function resetTrialSequence() {
+    clearTrialSequenceData();
+    setTrialSequenceStep('wheel');
+}
 
 // Valid access keys with their tier and continent permissions
 const VALID_ACCESS_KEYS = {
@@ -52,6 +148,11 @@ const VALID_ACCESS_KEYS = {
 };
 
 function checkAccessKey() {
+    // Check if trial mode is enabled
+    if (isTrialMode()) {
+        return true; // Trial users have limited access
+    }
+    
     const storedKey = localStorage.getItem(ACCESS_KEY_STORAGE);
     if (storedKey && VALID_ACCESS_KEYS[storedKey]) {
         return true;
@@ -60,6 +161,11 @@ function checkAccessKey() {
 }
 
 function getAccessInfo() {
+    // Check if trial mode is enabled
+    if (isTrialMode()) {
+        return ACCESS_TIERS.TRIAL;
+    }
+    
     const storedKey = localStorage.getItem(ACCESS_KEY_STORAGE);
     if (storedKey && VALID_ACCESS_KEYS[storedKey]) {
         const keyInfo = VALID_ACCESS_KEYS[storedKey];
@@ -86,6 +192,11 @@ function getAccessInfo() {
 function hasAccessToContinent(continent) {
     const accessInfo = getAccessInfo();
     if (!accessInfo) return false;
+    
+    // Trial mode: only 'all' (world) is accessible
+    if (isTrialMode()) {
+        return continent === 'all';
+    }
     
     // Ultimate tier: 'all' grants access to everything
     if (accessInfo.tier === 'ULTIMATE' && accessInfo.continents.includes('all')) {
@@ -115,6 +226,13 @@ function hideAccessModal() {
 function initAccessKeySystem() {
     const hasAccess = checkAccessKey();
     
+    // Hide trial tier card if user already used trial today
+    const trialUsedToday = localStorage.getItem('countryBattleRoyale_trialDate') === new Date().toDateString();
+    const trialCard = document.getElementById('trialTierCard');
+    if (trialCard && trialUsedToday) {
+        trialCard.style.display = 'none';
+    }
+    
     // Show/hide close button based on access status
     const closeBtn = document.getElementById('accessModalClose');
     if (closeBtn && hasAccess) {
@@ -140,6 +258,11 @@ function initAccessKeySystem() {
             if (VALID_ACCESS_KEYS[enteredKey]) {
                 const newKeyInfo = VALID_ACCESS_KEYS[enteredKey];
                 const existingKey = localStorage.getItem(ACCESS_KEY_STORAGE);
+                
+                // Disable trial mode when activating a paid key
+                if (isTrialMode()) {
+                    disableTrialMode();
+                }
                 
                 // Handle multiple keys or upgrade
                 if (existingKey && VALID_ACCESS_KEYS[existingKey]) {
@@ -202,6 +325,20 @@ function initAccessKeySystem() {
     tierButtons.forEach(btn => {
         btn.addEventListener('click', () => {
             const tier = btn.getAttribute('data-tier');
+            
+            // Handle Trial tier
+            if (tier === 'TRIAL') {
+                enableTrialMode();
+                showNotification('✅ Trial Mode activated! You have 3 battles per day. Starting with Country Wheel...', 'success');
+                hideAccessModal();
+                
+                // Redirect to wheel-screen for trial users (enforced sequence)
+                setTimeout(() => {
+                    window.location.href = 'wheel-screen.html';
+                }, 1500);
+                return;
+            }
+            
             const tierInfo = ACCESS_TIERS[tier];
             
             // Open Buy Me a Coffee with tier info in URL (for tracking)
@@ -1594,6 +1731,23 @@ async function buildTension() {
 
 // Start a new battle (reset UI back to selection)
 function newBattle() {
+    // Trial mode: increment battle count and reset sequence
+    if (isTrialMode()) {
+        incrementTrialBattle();
+        resetTrialSequence();
+        
+        // Check if they've used all battles
+        if (!hasTrialBattlesRemaining()) {
+            // Redirect to wheel which will show the limit message
+            window.location.href = 'wheel-screen.html';
+            return;
+        }
+        
+        // Redirect back to wheel for next sequence
+        window.location.href = 'wheel-screen.html';
+        return;
+    }
+    
     isBattling = false;
     const f1 = document.querySelector('.fighter-1');
     const f2 = document.querySelector('.fighter-2');

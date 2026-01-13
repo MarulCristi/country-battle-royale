@@ -236,6 +236,16 @@
     box-shadow: 0 10px 40px rgba(255, 215, 0, 0.4);
 }
 
+.tier-trial {
+    border-color: rgba(46, 204, 113, 0.6);
+    background: linear-gradient(135deg, rgba(0, 40, 20, 0.8), rgba(10, 50, 30, 0.6));
+}
+
+.tier-trial:hover {
+    border-color: #2ecc71;
+    box-shadow: 0 10px 40px rgba(46, 204, 113, 0.4);
+}
+
 .tier-badge {
     position: absolute;
     top: -12px;
@@ -251,6 +261,12 @@
     box-shadow: 0 4px 12px rgba(255, 215, 0, 0.4);
 }
 
+.tier-badge-free {
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(46, 204, 113, 0.4);
+}
+
 .tier-card h3 {
     font-family: 'Orbitron', sans-serif;
     font-size: 1.3rem;
@@ -263,6 +279,10 @@
     color: #ffd700;
 }
 
+.tier-trial h3 {
+    color: #2ecc71;
+}
+
 .tier-price {
     font-family: 'Orbitron', sans-serif;
     font-size: 2rem;
@@ -273,6 +293,10 @@
 
 .tier-ultimate .tier-price {
     color: #ffd700;
+}
+
+.tier-trial .tier-price {
+    color: #2ecc71;
 }
 
 .tier-features {
@@ -330,6 +354,18 @@
 .tier-btn-standard:hover {
     background: linear-gradient(135deg, #2980b9, #21618c);
     box-shadow: 0 6px 20px rgba(52, 152, 219, 0.6);
+    transform: scale(1.05);
+}
+
+.tier-btn-trial {
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    color: white;
+    box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+}
+
+.tier-btn-trial:hover {
+    background: linear-gradient(135deg, #27ae60, #229954);
+    box-shadow: 0 6px 20px rgba(46, 204, 113, 0.6);
     transform: scale(1.05);
 }
 

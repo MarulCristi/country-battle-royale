@@ -37,6 +37,58 @@ canvas {border:2px solid rgba(255,215,0,0.4);background:rgba(0,0,0,0.25);backdro
 </div>
 <script src="countries.js"></script>
 <script>
+// Trial mode support - use string literals to avoid conflicts
+function isTrialMode() {
+    return localStorage.getItem('countryBattleRoyale_trialMode') === 'true';
+}
+
+function getTrialSequenceStep() {
+    return localStorage.getItem('countryBattleRoyale_trialSequence') || 'wheel';
+}
+
+function setTrialSequenceStep(step) {
+    localStorage.setItem('countryBattleRoyale_trialSequence', step);
+}
+
+// Trial mode enforcement
+if (isTrialMode()) {
+    const currentStep = getTrialSequenceStep();
+    
+    // If not at the arrow step, redirect back to wheel
+    if (currentStep !== 'arrow') {
+        window.location.href = 'wheel-screen.html';
+    }
+    
+    // Hide navigation buttons
+    const switchButtons = document.querySelectorAll('.screen-switch .switch-btn');
+    switchButtons.forEach(btn => {
+        if (!btn.disabled) {
+            btn.style.display = 'none';
+        }
+    });
+    
+    // Add trial info banner
+    const trialInfo = document.createElement('div');
+    trialInfo.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, #2ecc71, #27ae60);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.85rem;
+        z-index: 100;
+        box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+        text-align: center;
+    `;
+    const battlesUsed = parseInt(localStorage.getItem('countryBattleRoyale_trialBattles') || '0', 10);
+    const battlesRemaining = 3 - battlesUsed;
+    trialInfo.innerHTML = `Trial Mode | Step 2: Arrow Spinner | ${battlesRemaining}/3 Battles Remaining`;
+    document.body.appendChild(trialInfo);
+}
+
 const canvas=document.getElementById('spinner');
 const ctx=canvas.getContext('2d');
 // Centralized arrow style config (adjust colors here if you want a different theme)
@@ -200,7 +252,24 @@ function copyArrowToClipboard(){
         });
     }catch(e){ /* swallow */ }
 }
-function spin(){if(spinning)return;spinning=true;const fullRotations=Math.floor(Math.random()*3)+4;const extraAngle=Math.random()*Math.PI*2;const targetAngle=fullRotations*Math.PI*2+extraAngle;const duration=2600+Math.random()*900;const startTime=performance.now();const startAngle=angle;function animate(time){const elapsed=time-startTime;const progress=Math.min(elapsed/duration,1);const eased=1-Math.pow(1-progress,3);angle=startAngle+eased*targetAngle;drawArrow();if(progress<1){animationFrameId=requestAnimationFrame(animate);}else{spinning=false;copyArrowToClipboard();}}animationFrameId=requestAnimationFrame(animate);}showFlag();drawArrow();document.getElementById('spinBtn').addEventListener('click',spin);
+function spin(){if(spinning)return;spinning=true;const fullRotations=Math.floor(Math.random()*3)+4;const extraAngle=Math.random()*Math.PI*2;const targetAngle=fullRotations*Math.PI*2+extraAngle;const duration=2600+Math.random()*900;const startTime=performance.now();const startAngle=angle;function animate(time){const elapsed=time-startTime;const progress=Math.min(elapsed/duration,1);const eased=1-Math.pow(1-progress,3);angle=startAngle+eased*targetAngle;drawArrow();if(progress<1){animationFrameId=requestAnimationFrame(animate);}else{spinning=false;copyArrowToClipboard();
+    // Trial mode: store second country and redirect to battle
+    if (isTrialMode()) {
+        // The arrow result doesn't select a specific country, so we'll pick a random one
+        const currentContinent = getCurrentContinent();
+        const continentCountries = getCountriesByContinent(currentContinent);
+        const activeCountries = Object.keys(continentCountries);
+        const country1 = localStorage.getItem('countryBattleRoyale_trialCountry1');
+        // Filter out country1 to avoid same battle
+        const availableCountries = activeCountries.filter(c => c !== country1);
+        const randomCountry = availableCountries[Math.floor(Math.random() * availableCountries.length)];
+        localStorage.setItem('countryBattleRoyale_trialCountry2', randomCountry);
+        setTrialSequenceStep('battle');
+        setTimeout(() => {
+            window.location.href = 'index.html';
+        }, 2000);
+    }
+}}animationFrameId=requestAnimationFrame(animate);}showFlag();drawArrow();document.getElementById('spinBtn').addEventListener('click',spin);
 </script>
 </body>
 </html>
