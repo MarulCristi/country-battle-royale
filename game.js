@@ -866,8 +866,8 @@ async function runSimpleBattle() {
     
     // Calculate win percentages
     const percentages = calculateWinPercentage(selectedCountries.country1, selectedCountries.country2);
-    winPercentage1.textContent = `${percentages.country1}% chance`;
-    winPercentage2.textContent = `${percentages.country2}% chance`;
+    winPercentage1.textContent = `${percentages.country1.toFixed(1)}% chance`;
+    winPercentage2.textContent = `${percentages.country2.toFixed(1)}% chance`;
     
     // Reset display
     document.getElementById('battle-result').style.display = 'none';
@@ -902,16 +902,19 @@ async function runSimpleBattle() {
     // Add more suspense
     await new Promise(resolve => setTimeout(resolve, 1500));
     
-    // Determine winner
-    const battleRandom = Math.floor(Math.random() * 100) + 1;
+    // Determine winner (using decimal random for float percentage comparison)
+    const battleRandom = parseFloat((Math.random() * 100).toFixed(1));
     const winner = battleRandom <= percentages.country1 ? selectedCountries.country1 : selectedCountries.country2;
     const loser = winner === selectedCountries.country1 ? selectedCountries.country2 : selectedCountries.country1;
     
     // Update data
     updateBattleResults(winner, loser);
     
-    // Show winner dramatically
-    updateCommentary(`🏆 ${winner} wins!`);
+    // Show winner dramatically (hidden in simple mode)
+    const battleMode = localStorage.getItem('battleMode') || 'advanced';
+    if (battleMode !== 'simple') {
+        updateCommentary(`🏆 ${winner} wins!`);
+    }
     
     // // Hide loser, highlight winner — keep them on their sides
     // const winnerElement = winner === selectedCountries.country1 ? fighter1 : fighter2;
@@ -1067,7 +1070,7 @@ async function runAdvancedBattle() {
     if(internalBattleSec < 1) internalBattleSec = 1; // guarantee at least some action
     console.log('[BattleDuration]', { speed: battleSpeed.current, targetTotalSec, tensionTimeSec, finaleSec, internalBattleSec });
     await playBattleAnimation(internalBattleSec);
-    const battleRandom = Math.floor(Math.random() * 100) + 1; // outcome roll
+    const battleRandom = parseFloat((Math.random() * 100).toFixed(1)); // outcome roll with decimal precision
     const winner = battleRandom <= percentages.country1 ? selectedCountries.country1 : selectedCountries.country2;
     const loser = winner === selectedCountries.country1 ? selectedCountries.country2 : selectedCountries.country1;
     console.log('Battle Results:', { country1: selectedCountries.country1, country2: selectedCountries.country2, percentages, battleRandom, winner, loser });
@@ -1096,8 +1099,8 @@ function setupBattleArena() {
     
     // Calculate and show win percentages
     const percentages = calculateWinPercentage(selectedCountries.country1, selectedCountries.country2);
-    winPercentage1.textContent = `${percentages.country1}% chance`;
-    winPercentage2.textContent = `${percentages.country2}% chance`;
+    winPercentage1.textContent = `${percentages.country1.toFixed(1)}% chance`;
+    winPercentage2.textContent = `${percentages.country2.toFixed(1)}% chance`;
     
     // Reset battle result display
     document.getElementById('battle-result').style.display = 'none';

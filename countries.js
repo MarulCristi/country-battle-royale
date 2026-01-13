@@ -1811,7 +1811,7 @@ function calculateWinPercentage(country1, country2) {
     if (p1 < 0) p1 = 0; 
     if (p1 > 100) p1 = 100;
     const p2 = 100 - p1;
-    return { country1: Math.round(p1), country2: Math.round(p2) };
+    return { country1: parseFloat(p1.toFixed(1)), country2: parseFloat(p2.toFixed(1)) };
 }
 
 // Generate sarcastic AI commentary
