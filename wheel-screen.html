@@ -715,15 +715,23 @@
     
     // Get removed countries from new removal system
     let removedCountries = {};
-    try {
-        const stored = localStorage.getItem('countryBattleRoyale_removedCountries');
-        removedCountries = stored ? JSON.parse(stored) : {};
-    } catch(e) {
-        removedCountries = {};
+    // Trial mode: ignore removed countries (show all countries)
+    if (!isTrialMode()) {
+        try {
+            const stored = localStorage.getItem('countryBattleRoyale_removedCountries');
+            removedCountries = stored ? JSON.parse(stored) : {};
+        } catch(e) {
+            removedCountries = {};
+        }
     }
     
     // Filter out eliminated AND manually removed countries
     const activeCountries=Object.keys(continentCountries).filter(c=>{
+        // Trial mode: show all countries (no filtering)
+        if (isTrialMode()) {
+            return true;
+        }
+        
         // Check if eliminated from battle
         const isEliminated = continentData && continentData.countries && continentData.countries[c] && continentData.countries[c].eliminated;
         // Check if manually removed
