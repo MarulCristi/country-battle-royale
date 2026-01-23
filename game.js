@@ -278,6 +278,9 @@ async function initAccessKeySystem() {
     
     if (!hasAccess) {
         showAccessModal();
+    } else {
+        // User already has access, hide the modal
+        hideAccessModal();
     }
 
     // Submit access key button
