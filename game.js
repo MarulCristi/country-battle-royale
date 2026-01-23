@@ -117,35 +117,97 @@ function resetTrialSequence() {
 }
 
 // Valid access keys with their tier and continent permissions
-const VALID_ACCESS_KEYS = {
-    // Ultimate tier - all access
-    'ULTIMATE2026': { tier: 'ULTIMATE', continents: ['all'] },
-    'PREMIUM-ALL': { tier: 'ULTIMATE', continents: ['all'] },
-    'VIP-ULTIMATE': { tier: 'ULTIMATE', continents: ['all'] },
+// Storage for used keys
+const USED_KEYS_STORAGE = 'countryBattleRoyale_usedKeys';
+
+// Global object to hold valid keys loaded from .env
+let VALID_ACCESS_KEYS = {};
+
+// Function to load and parse .env file
+async function loadAccessKeysFromEnv() {
+    try {
+        const response = await fetch('keys.env');
+        if (!response.ok) {
+            console.error('Failed to load keys.env file:', response.status);
+            return false;
+        }
+        
+        const envContent = await response.text();
+        const lines = envContent.split('\n');
+        
+        // Get used keys from localStorage
+        const usedKeysStr = localStorage.getItem(USED_KEYS_STORAGE) || '';
+        const usedKeys = usedKeysStr ? usedKeysStr.split(',').map(k => k.trim()) : [];
+        
+        VALID_ACCESS_KEYS = {};
+        
+        lines.forEach(line => {
+            line = line.trim();
+            // Skip comments and empty lines
+            if (!line || line.startsWith('#') || line.startsWith('USED_KEYS=')) return;
+            
+            const [tierName, keysStr] = line.split('=');
+            if (!tierName || !keysStr) return;
+            
+            const keys = keysStr.split(',').map(k => k.trim());
+            
+            // Determine tier and continents based on tier name
+            let tier, continents;
+            if (tierName === 'ULTIMATE') {
+                tier = 'ULTIMATE';
+                continents = ['all'];
+            } else if (tierName === 'STANDARD_WORLD') {
+                tier = 'STANDARD';
+                continents = ['all'];
+            } else if (tierName === 'STANDARD_AMERICAS') {
+                tier = 'STANDARD';
+                continents = ['americas'];
+            } else if (tierName === 'STANDARD_ASIA') {
+                tier = 'STANDARD';
+                continents = ['asia_australia'];
+            } else if (tierName === 'STANDARD_EUROPE') {
+                tier = 'STANDARD';
+                continents = ['europe'];
+            } else if (tierName === 'STANDARD_AFRICA') {
+                tier = 'STANDARD';
+                continents = ['africa'];
+            }
+            
+            // Add ALL keys (including used ones) so they can be validated
+            // We'll check for used status when someone tries to ACTIVATE a key
+            keys.forEach(key => {
+                if (key) {
+                    VALID_ACCESS_KEYS[key] = { tier, continents };
+                }
+            });
+        });
+        
+        const totalKeys = Object.keys(VALID_ACCESS_KEYS).length;
+        return true;
+    } catch (error) {
+        console.error('Error loading access keys:', error);
+        return false;
+    }
+}
+
+// Function to mark a key as used
+function markKeyAsUsed(key) {
+    const usedKeysStr = localStorage.getItem(USED_KEYS_STORAGE) || '';
+    const usedKeys = usedKeysStr ? usedKeysStr.split(',').map(k => k.trim()).filter(k => k) : [];
     
-    // Standard tier - World/All Countries
-    'WORLD2026': { tier: 'STANDARD', continents: ['all'] },
-    'GLOBAL-ACCESS': { tier: 'STANDARD', continents: ['all'] },
-    
-    // Standard tier - Americas
-    'AMERICAS2026': { tier: 'STANDARD', continents: ['americas'] },
-    'AMERICAS-KEY': { tier: 'STANDARD', continents: ['americas'] },
-    
-    // Standard tier - Asia + Australia
-    'ASIA2026': { tier: 'STANDARD', continents: ['asia_australia'] },
-    'ASIA-KEY': { tier: 'STANDARD', continents: ['asia_australia'] },
-    
-    // Standard tier - Europe
-    'EUROPE2026': { tier: 'STANDARD', continents: ['europe'] },
-    'EUROPE-KEY': { tier: 'STANDARD', continents: ['europe'] },
-    
-    // Standard tier - Africa
-    'AFRICA2026': { tier: 'STANDARD', continents: ['africa'] },
-    'AFRICA-KEY': { tier: 'STANDARD', continents: ['africa'] },
-    
-    // Demo keys
-    'DEMO2026': { tier: 'ULTIMATE', continents: ['all'] },
-};
+    if (!usedKeys.includes(key)) {
+        usedKeys.push(key);
+        localStorage.setItem(USED_KEYS_STORAGE, usedKeys.join(','));
+    }
+    // Don't delete from VALID_ACCESS_KEYS - we need it for validation
+}
+
+// Function to check if a key has been used
+function isKeyUsed(key) {
+    const usedKeysStr = localStorage.getItem(USED_KEYS_STORAGE) || '';
+    const usedKeys = usedKeysStr ? usedKeysStr.split(',').map(k => k.trim()).filter(k => k) : [];
+    return usedKeys.includes(key);
+}
 
 function checkAccessKey() {
     // Check if trial mode is enabled
@@ -223,7 +285,10 @@ function hideAccessModal() {
     }
 }
 
-function initAccessKeySystem() {
+async function initAccessKeySystem() {
+    // Load access keys from .env file
+    const keysLoaded = await loadAccessKeysFromEnv();
+    
     const hasAccess = checkAccessKey();
     
     // Hide trial tier card if user already used trial today
@@ -255,9 +320,25 @@ function initAccessKeySystem() {
         
         newSubmitBtn.addEventListener('click', () => {
             const enteredKey = accessInput.value.trim().toUpperCase();
+            console.log('Checking key:', enteredKey);
+            console.log('Total valid keys available:', Object.keys(VALID_ACCESS_KEYS).length);
+            console.log('Key exists?', !!VALID_ACCESS_KEYS[enteredKey]);
+            
+            // Check if key exists and hasn't been used
             if (VALID_ACCESS_KEYS[enteredKey]) {
+                // Check if this key has already been used by someone else
+                if (isKeyUsed(enteredKey)) {
+                    showNotification('❌ This key has already been activated and cannot be used again.', 'error');
+                    accessInput.value = '';
+                    accessInput.focus();
+                    return;
+                }
+                
                 const newKeyInfo = VALID_ACCESS_KEYS[enteredKey];
                 const existingKey = localStorage.getItem(ACCESS_KEY_STORAGE);
+                
+                // Mark the key as used
+                markKeyAsUsed(enteredKey);
                 
                 // Disable trial mode when activating a paid key
                 if (isTrialMode()) {

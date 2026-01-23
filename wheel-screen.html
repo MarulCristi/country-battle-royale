@@ -188,6 +188,76 @@
     // ========== ACCESS CONTROL SYSTEM ==========
     const ACCESS_KEY_STORAGE = 'countryBattleRoyale_accessKey';
     const ACCESS_TIER_STORAGE = 'countryBattleRoyale_accessTier';
+    const USED_KEYS_STORAGE = 'countryBattleRoyale_usedKeys';
+    
+    // Global object to hold valid keys loaded from .env
+    let VALID_ACCESS_KEYS = {};
+    
+    // Function to load and parse .env file
+    async function loadAccessKeysFromEnv() {
+        try {
+            const response = await fetch('keys.env');
+            if (!response.ok) {
+                console.error('Failed to load keys.env file:', response.status);
+                return false;
+            }
+            
+            const envContent = await response.text();
+            const lines = envContent.split('\n');
+            
+            // Get used keys from localStorage
+            const usedKeysStr = localStorage.getItem(USED_KEYS_STORAGE) || '';
+            const usedKeys = usedKeysStr ? usedKeysStr.split(',').map(k => k.trim()) : [];
+            
+            VALID_ACCESS_KEYS = {};
+            
+            lines.forEach(line => {
+                line = line.trim();
+                // Skip comments and empty lines
+                if (!line || line.startsWith('#') || line.startsWith('USED_KEYS=')) return;
+                
+                const [tierName, keysStr] = line.split('=');
+                if (!tierName || !keysStr) return;
+                
+                const keys = keysStr.split(',').map(k => k.trim());
+                
+                // Determine tier and continents based on tier name
+                let tier, continents;
+                if (tierName === 'ULTIMATE') {
+                    tier = 'ULTIMATE';
+                    continents = ['all'];
+                } else if (tierName === 'STANDARD_WORLD') {
+                    tier = 'STANDARD';
+                    continents = ['all'];
+                } else if (tierName === 'STANDARD_AMERICAS') {
+                    tier = 'STANDARD';
+                    continents = ['americas'];
+                } else if (tierName === 'STANDARD_ASIA') {
+                    tier = 'STANDARD';
+                    continents = ['asia_australia'];
+                } else if (tierName === 'STANDARD_EUROPE') {
+                    tier = 'STANDARD';
+                    continents = ['europe'];
+                } else if (tierName === 'STANDARD_AFRICA') {
+                    tier = 'STANDARD';
+                    continents = ['africa'];
+                }
+                
+                // Add ALL keys (including used ones) so they can be validated
+                // We'll check for used status when someone tries to ACTIVATE a key
+                keys.forEach(key => {
+                    if (key) {
+                        VALID_ACCESS_KEYS[key] = { tier, continents };
+                    }
+                });
+            });
+            
+            return true;
+        } catch (error) {
+            console.error('Error loading access keys:', error);
+            return false;
+        }
+    }
     
     // Trial mode check functions - use string literals to avoid conflicts with game.js
     function isTrialMode() {
@@ -282,23 +352,6 @@
             document.getElementById('trialLimitModal').remove();
         });
     }
-    
-    const VALID_ACCESS_KEYS = {
-        'ULTIMATE2026': { tier: 'ULTIMATE', continents: ['all'] },
-        'PREMIUM-ALL': { tier: 'ULTIMATE', continents: ['all'] },
-        'VIP-ULTIMATE': { tier: 'ULTIMATE', continents: ['all'] },
-        'WORLD2026': { tier: 'STANDARD', continents: ['all'] },
-        'GLOBAL-ACCESS': { tier: 'STANDARD', continents: ['all'] },
-        'AMERICAS2026': { tier: 'STANDARD', continents: ['americas'] },
-        'AMERICAS-KEY': { tier: 'STANDARD', continents: ['americas'] },
-        'ASIA2026': { tier: 'STANDARD', continents: ['asia_australia'] },
-        'ASIA-KEY': { tier: 'STANDARD', continents: ['asia_australia'] },
-        'EUROPE2026': { tier: 'STANDARD', continents: ['europe'] },
-        'EUROPE-KEY': { tier: 'STANDARD', continents: ['europe'] },
-        'AFRICA2026': { tier: 'STANDARD', continents: ['africa'] },
-        'AFRICA-KEY': { tier: 'STANDARD', continents: ['africa'] },
-        'DEMO2026': { tier: 'ULTIMATE', continents: ['all'] }
-    };
     
     function checkAccessKey() {
         const storedKey = localStorage.getItem(ACCESS_KEY_STORAGE);
@@ -397,7 +450,10 @@
         }, 3000);
     }
     
-    function initWheelAccessKeySystem() {
+    async function initWheelAccessKeySystem() {
+        // Load access keys from .env file
+        await loadAccessKeysFromEnv();
+        
         const accessInfo = getAccessInfo();
         
         // Hide trial tier card if user already used trial today
@@ -626,11 +682,19 @@
         });
     }
     
-    // Initialize access system first
-    const hasAccess = initWheelAccessKeySystem();
-    if (hasAccess) {
-        setupContinentSelector(); // This MUST run before wheel init to set correct continent in localStorage
-    }
+    // Initialize access system first (async) and then setup everything
+    let hasAccess = false;
+    (async () => {
+        hasAccess = await initWheelAccessKeySystem();
+        if (hasAccess) {
+            setupContinentSelector(); // This MUST run before wheel init to set correct continent in localStorage
+        }
+        
+        // Initialize wheel after access check
+        initializeWheel();
+    })();
+    
+    function initializeWheel() {
     
     // Trial mode enforcement: disable continent selector and navigation buttons
     if (isTrialMode()) {
@@ -958,6 +1022,8 @@ function resizeForViewport(){
             closeRemoveCountryModal();
         }
     });
+    
+    } // End of initializeWheel function
     
  } // End of hasAccess check
     </script>
