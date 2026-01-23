@@ -126,7 +126,7 @@ let VALID_ACCESS_KEYS = {};
 // Function to load and parse .env file
 async function loadAccessKeys() {
     try {
-        const response = await fetch('/.netlify/functions/getKeys?tier=ALL');
+        const response = await fetch('/.netlify/functions/keys');
         if (!response.ok) {
             console.error('Failed to load keys from serverless function:', response.status);
             return false;
@@ -258,7 +258,7 @@ function hideAccessModal() {
 
 async function initAccessKeySystem() {
     // Load access keys from .env file
-    const keysLoaded = await loadAccessKeysFromEnv();
+    const keysLoaded = await loadAccessKeys();
     
     const hasAccess = checkAccessKey();
     
