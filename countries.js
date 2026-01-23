@@ -1772,6 +1772,19 @@ function initializeCountryData() {
                 };
             }
         });
+        
+        // Remove countries that no longer exist in the definition
+        const currentCountryNames = Object.keys(continentCountries);
+        Object.keys(battleData.continents[continent].countries).forEach(savedCountry => {
+            if (!currentCountryNames.includes(savedCountry)) {
+                delete battleData.continents[continent].countries[savedCountry];
+                // Also remove from eliminated list if present
+                const elimIdx = battleData.continents[continent].eliminatedCountries?.indexOf(savedCountry);
+                if (elimIdx !== undefined && elimIdx !== -1) {
+                    battleData.continents[continent].eliminatedCountries.splice(elimIdx, 1);
+                }
+            }
+        });
     });
     
     saveData();
