@@ -124,71 +124,42 @@ const USED_KEYS_STORAGE = 'countryBattleRoyale_usedKeys';
 let VALID_ACCESS_KEYS = {};
 
 // Function to load and parse .env file
-async function loadAccessKeysFromEnv() {
+async function loadAccessKeys() {
     try {
-        const response = await fetch('keys.env');
+        const response = await fetch('/.netlify/functions/getKeys?tier=ALL');
         if (!response.ok) {
-            console.error('Failed to load keys.env file:', response.status);
+            console.error('Failed to load keys from serverless function:', response.status);
             return false;
         }
-        
-        const envContent = await response.text();
-        const lines = envContent.split('\n');
-        
-        // Get used keys from localStorage
-        const usedKeysStr = localStorage.getItem(USED_KEYS_STORAGE) || '';
-        const usedKeys = usedKeysStr ? usedKeysStr.split(',').map(k => k.trim()) : [];
-        
+
+        const keysData = await response.json();
+
+        // Flatten keys into VALID_ACCESS_KEYS
         VALID_ACCESS_KEYS = {};
-        
-        lines.forEach(line => {
-            line = line.trim();
-            // Skip comments and empty lines
-            if (!line || line.startsWith('#') || line.startsWith('USED_KEYS=')) return;
-            
-            const [tierName, keysStr] = line.split('=');
-            if (!tierName || !keysStr) return;
-            
-            const keys = keysStr.split(',').map(k => k.trim());
-            
-            // Determine tier and continents based on tier name
-            let tier, continents;
-            if (tierName === 'ULTIMATE') {
-                tier = 'ULTIMATE';
-                continents = ['all'];
-            } else if (tierName === 'STANDARD_WORLD') {
-                tier = 'STANDARD';
-                continents = ['all'];
-            } else if (tierName === 'STANDARD_AMERICAS') {
-                tier = 'STANDARD';
-                continents = ['americas'];
-            } else if (tierName === 'STANDARD_ASIA') {
-                tier = 'STANDARD';
-                continents = ['asia_australia'];
-            } else if (tierName === 'STANDARD_EUROPE') {
-                tier = 'STANDARD';
-                continents = ['europe'];
-            } else if (tierName === 'STANDARD_AFRICA') {
-                tier = 'STANDARD';
-                continents = ['africa'];
+
+        for (const tierName in keysData) {
+            let continents;
+            switch(tierName) {
+                case 'ULTIMATE': continents = ['all']; break;
+                case 'STANDARD_WORLD': continents = ['all']; break;
+                case 'STANDARD_AMERICAS': continents = ['americas']; break;
+                case 'STANDARD_ASIA': continents = ['asia_australia']; break;
+                case 'STANDARD_EUROPE': continents = ['europe']; break;
+                case 'STANDARD_AFRICA': continents = ['africa']; break;
             }
-            
-            // Add ALL keys (including used ones) so they can be validated
-            // We'll check for used status when someone tries to ACTIVATE a key
-            keys.forEach(key => {
-                if (key) {
-                    VALID_ACCESS_KEYS[key] = { tier, continents };
-                }
+
+            keysData[tierName].forEach(key => {
+                if (key) VALID_ACCESS_KEYS[key] = { tier: tierName, continents };
             });
-        });
-        
-        const totalKeys = Object.keys(VALID_ACCESS_KEYS).length;
+        }
+
         return true;
     } catch (error) {
         console.error('Error loading access keys:', error);
         return false;
     }
 }
+
 
 // Function to mark a key as used
 function markKeyAsUsed(key) {
