@@ -196,7 +196,7 @@
     // Function to load and parse .env file
     async function loadAccessKeysFromEnv() {
         try {
-            const response = await fetch('/.netlify/functions/keys');
+            const response = await fetch('/.netlify/functions/getKeys?tier=ALL');
             if (!response.ok) {
                 console.error('Failed to load keys:', response.status);
                 return false;
