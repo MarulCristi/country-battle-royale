@@ -807,14 +807,15 @@
     
     // Filter out eliminated AND manually removed countries
     const activeCountries=Object.keys(continentCountries).filter(c=>{
-        // Trial mode: show all countries (no filtering)
+        // Check if eliminated from battle (applies to all modes including trial)
+        const isEliminated = continentData && continentData.countries && continentData.countries[c] && continentData.countries[c].eliminated;
+        
+        // Trial mode: don't filter manually removed countries (only eliminated)
         if (isTrialMode()) {
-            return true;
+            return !isEliminated;
         }
         
-        // Check if eliminated from battle
-        const isEliminated = continentData && continentData.countries && continentData.countries[c] && continentData.countries[c].eliminated;
-        // Check if manually removed
+        // Non-trial: filter both eliminated and manually removed
         const isRemoved = removedCountries[c] === true;
         return !isEliminated && !isRemoved;
     });
