@@ -116,47 +116,32 @@ function resetTrialSequence() {
     setTrialSequenceStep('wheel');
 }
 
-// Valid access keys with their tier and continent permissions
 // Storage for used keys
 const USED_KEYS_STORAGE = 'countryBattleRoyale_usedKeys';
 
-// Global object to hold valid keys loaded from .env
-let VALID_ACCESS_KEYS = {};
-
-// Function to load and parse .env file
-async function loadAccessKeys() {
+// Function to validate access key with server
+async function validateAccessKey(key) {
     try {
-        const response = await fetch('/.netlify/functions/getKeys?tier=ALL');
+        const usedKeysStr = localStorage.getItem(USED_KEYS_STORAGE) || '';
+        const usedKeys = usedKeysStr ? usedKeysStr.split(',').map(k => k.trim()).filter(k => k) : [];
+        
+        const response = await fetch('/.netlify/functions/validateKey', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ key, usedKeys }),
+        });
+
         if (!response.ok) {
-            console.error('Failed to load keys from serverless function:', response.status);
-            return false;
+            console.error('Validation request failed:', response.status);
+            return { valid: false, error: 'SERVER_ERROR', message: 'Failed to validate key. Please try again.' };
         }
 
-        const keysData = await response.json();
-
-        // Flatten keys into VALID_ACCESS_KEYS
-        VALID_ACCESS_KEYS = {};
-
-        for (const tierName in keysData) {
-            let continents;
-            switch(tierName) {
-                case 'ULTIMATE': continents = ['all']; break;
-                case 'STANDARD_WORLD': continents = ['all']; break;
-                case 'STANDARD_AMERICAS': continents = ['americas']; break;
-                case 'STANDARD_ASIA': continents = ['asia_australia']; break;
-                case 'STANDARD_EUROPE': continents = ['europe']; break;
-                case 'STANDARD_AFRICA': continents = ['africa']; break;
-            }
-
-            keysData[tierName].forEach(key => {
-                if (key) VALID_ACCESS_KEYS[key] = { tier: tierName, continents };
-            });
-        }
-
-        return true;
+        return await response.json();
     } catch (error) {
-        console.error('Error loading access keys:', error);
-        return false;
+        console.error('Error validating access key:', error);
+        return { valid: false, error: 'NETWORK_ERROR', message: 'Network error. Please check your connection.' };
     }
 }
 
@@ -187,7 +172,8 @@ function checkAccessKey() {
     }
     
     const storedKey = localStorage.getItem(ACCESS_KEY_STORAGE);
-    if (storedKey && VALID_ACCESS_KEYS[storedKey]) {
+    const storedTier = localStorage.getItem(ACCESS_TIER_STORAGE);
+    if (storedKey && storedTier) {
         return true;
     }
     return false;
@@ -200,8 +186,14 @@ function getAccessInfo() {
     }
     
     const storedKey = localStorage.getItem(ACCESS_KEY_STORAGE);
-    if (storedKey && VALID_ACCESS_KEYS[storedKey]) {
-        const keyInfo = VALID_ACCESS_KEYS[storedKey];
+    const storedTier = localStorage.getItem(ACCESS_TIER_STORAGE);
+    const storedContinents = localStorage.getItem('countryBattleRoyale_continents');
+    
+    if (storedKey && storedTier) {
+        const keyInfo = {
+            tier: storedTier,
+            continents: storedContinents ? JSON.parse(storedContinents) : ['all']
+        };
         
         // Check if there are additional continents from multiple Standard keys
         const additionalContinents = localStorage.getItem('countryBattleRoyale_additionalContinents');
@@ -209,7 +201,7 @@ function getAccessInfo() {
             try {
                 const continents = JSON.parse(additionalContinents);
                 return {
-                    tier: keyInfo.tier,
+                    tier: storedTier,
                     continents: continents
                 };
             } catch (e) {
@@ -257,9 +249,6 @@ function hideAccessModal() {
 }
 
 async function initAccessKeySystem() {
-    // Load access keys from .env file
-    const keysLoaded = await loadAccessKeys();
-    
     const hasAccess = checkAccessKey();
     
     // Hide trial tier card if user already used trial today
@@ -278,9 +267,6 @@ async function initAccessKeySystem() {
     
     if (!hasAccess) {
         showAccessModal();
-    } else {
-        // User already has access, hide the modal
-        hideAccessModal();
     }
 
     // Submit access key button
@@ -292,24 +278,38 @@ async function initAccessKeySystem() {
         const newSubmitBtn = submitBtn.cloneNode(true);
         submitBtn.parentNode.replaceChild(newSubmitBtn, submitBtn);
         
-        newSubmitBtn.addEventListener('click', () => {
+        newSubmitBtn.addEventListener('click', async () => {
             const enteredKey = accessInput.value.trim().toUpperCase();
-            console.log('Checking key:', enteredKey);
-            console.log('Total valid keys available:', Object.keys(VALID_ACCESS_KEYS).length);
-            console.log('Key exists?', !!VALID_ACCESS_KEYS[enteredKey]);
             
-            // Check if key exists and hasn't been used
-            if (VALID_ACCESS_KEYS[enteredKey]) {
-                // Check if this key has already been used by someone else
-                if (isKeyUsed(enteredKey)) {
-                    showNotification('❌ This key has already been activated and cannot be used again.', 'error');
+            if (!enteredKey) {
+                showNotification('❌ Please enter an access key.', 'error');
+                return;
+            }
+            
+            // Disable button and show loading
+            newSubmitBtn.disabled = true;
+            newSubmitBtn.textContent = 'Validating...';
+            
+            try {
+                // Validate key with server
+                const validation = await validateAccessKey(enteredKey);
+                
+                if (!validation.valid) {
+                    showNotification(`❌ ${validation.message}`, 'error');
                     accessInput.value = '';
                     accessInput.focus();
                     return;
                 }
                 
-                const newKeyInfo = VALID_ACCESS_KEYS[enteredKey];
+                // Key is valid!
+                const newKeyInfo = {
+                    tier: validation.tier,
+                    continents: validation.continents,
+                    maxRemovals: validation.maxRemovals
+                };
+                
                 const existingKey = localStorage.getItem(ACCESS_KEY_STORAGE);
+                const existingTier = localStorage.getItem(ACCESS_TIER_STORAGE);
                 
                 // Mark the key as used
                 markKeyAsUsed(enteredKey);
@@ -320,27 +320,25 @@ async function initAccessKeySystem() {
                 }
                 
                 // Handle multiple keys or upgrade
-                if (existingKey && VALID_ACCESS_KEYS[existingKey]) {
-                    const existingKeyInfo = VALID_ACCESS_KEYS[existingKey];
-                    
+                if (existingKey && existingTier) {
                     // If new key is Ultimate, upgrade/replace
                     if (newKeyInfo.tier === 'ULTIMATE') {
                         localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
                         localStorage.setItem(ACCESS_TIER_STORAGE, newKeyInfo.tier);
+                        localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(newKeyInfo.continents));
                         showNotification('✅ Upgraded to Ultimate Access! All continents unlocked!', 'success');
                     }
                     // If both are Standard, accumulate continents
-                    else if (existingKeyInfo.tier === 'STANDARD' && newKeyInfo.tier === 'STANDARD') {
-                        // Create combined access
-                        const combinedContinents = [...new Set([...existingKeyInfo.continents, ...newKeyInfo.continents])];
-                        // Store as comma-separated list
+                    else if (existingTier === 'STANDARD' && newKeyInfo.tier === 'STANDARD') {
+                        const existingContinents = JSON.parse(localStorage.getItem('countryBattleRoyale_continents') || '[]');
+                        const combinedContinents = [...new Set([...existingContinents, ...newKeyInfo.continents])];
                         localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
                         localStorage.setItem(ACCESS_TIER_STORAGE, 'STANDARD');
                         localStorage.setItem('countryBattleRoyale_additionalContinents', JSON.stringify(combinedContinents));
                         showNotification(`✅ Access key added! You now have access to multiple continents.`, 'success');
                     }
                     // If existing is Ultimate, inform user
-                    else if (existingKeyInfo.tier === 'ULTIMATE') {
+                    else if (existingTier === 'ULTIMATE') {
                         showNotification('ℹ️ You already have Ultimate Access (all continents unlocked).', 'info');
                         accessInput.value = '';
                         hideAccessModal();
@@ -350,6 +348,7 @@ async function initAccessKeySystem() {
                     // First key activation
                     localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
                     localStorage.setItem(ACCESS_TIER_STORAGE, newKeyInfo.tier);
+                    localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(newKeyInfo.continents));
                     const tierName = ACCESS_TIERS[newKeyInfo.tier].name;
                     showNotification(`✅ ${tierName} activated! Welcome!`, 'success');
                 }
@@ -360,10 +359,15 @@ async function initAccessKeySystem() {
                 setTimeout(() => {
                     window.location.href = 'wheel-screen.html';
                 }, 1500);
-            } else {
-                showNotification('❌ Invalid access key. Please check and try again.', 'error');
+            } catch (error) {
+                console.error('Error during key validation:', error);
+                showNotification('❌ Failed to validate key. Please try again.', 'error');
                 accessInput.value = '';
                 accessInput.focus();
+            } finally {
+                // Re-enable button
+                newSubmitBtn.disabled = false;
+                newSubmitBtn.textContent = 'Activate Key';
             }
         });
 

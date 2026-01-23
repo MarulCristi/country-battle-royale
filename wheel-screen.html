@@ -448,6 +448,9 @@
         if (!accessInfo) {
             showAccessModal();
             return false;
+        } else {
+            // User already has access, hide the modal
+            hideAccessModal();
         }
         
         // Submit access key button
