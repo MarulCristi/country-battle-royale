@@ -190,47 +190,40 @@
     const ACCESS_TIER_STORAGE = 'countryBattleRoyale_accessTier';
     const USED_KEYS_STORAGE = 'countryBattleRoyale_usedKeys';
     
-    // Global object to hold valid keys loaded from .env
-    let VALID_ACCESS_KEYS = {};
-    
-    // Function to load and parse .env file
-    async function loadAccessKeysFromEnv() {
+    // Function to validate access key with server
+    async function validateAccessKey(key) {
         try {
-            const response = await fetch('/.netlify/functions/getKeys?tier=ALL');
+            const usedKeysStr = localStorage.getItem(USED_KEYS_STORAGE) || '';
+            const usedKeys = usedKeysStr ? usedKeysStr.split(',').map(k => k.trim()).filter(k => k) : [];
+            
+            const response = await fetch('/.netlify/functions/validateKey', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ key, usedKeys }),
+            });
+
             if (!response.ok) {
-                console.error('Failed to load keys:', response.status);
-                return false;
+                console.error('Validation request failed:', response.status);
+                return { valid: false, error: 'SERVER_ERROR', message: 'Failed to validate key. Please try again.' };
             }
 
-            const data = await response.json();
-            
-            VALID_ACCESS_KEYS = {};
-            
-            // Flatten the response into VALID_ACCESS_KEYS
-            if (data.validKeys) {
-                Object.entries(data.validKeys).forEach(([tierName, keys]) => {
-                    // Determine continents based on tier name
-                    let continents;
-                    if (tierName === 'ULTIMATE') continents = ['all'];
-                    else if (tierName === 'STANDARD_WORLD') continents = ['all'];
-                    else if (tierName === 'STANDARD_AMERICAS') continents = ['americas'];
-                    else if (tierName === 'STANDARD_ASIA') continents = ['asia_australia'];
-                    else if (tierName === 'STANDARD_EUROPE') continents = ['europe'];
-                    else if (tierName === 'STANDARD_AFRICA') continents = ['africa'];
-                    
-                    keys.forEach(keyObj => {
-                        VALID_ACCESS_KEYS[keyObj.key] = { 
-                            tier: tierName.startsWith('STANDARD') ? 'STANDARD' : tierName, 
-                            continents 
-                        };
-                    });
-                });
-            }
-            
-            return true;
+            return await response.json();
         } catch (error) {
-            console.error('Error loading access keys:', error);
-            return false;
+            console.error('Error validating access key:', error);
+            return { valid: false, error: 'NETWORK_ERROR', message: 'Network error. Please check your connection.' };
+        }
+    }
+    
+    // Function to mark a key as used
+    function markKeyAsUsed(key) {
+        const usedKeysStr = localStorage.getItem(USED_KEYS_STORAGE) || '';
+        const usedKeys = usedKeysStr ? usedKeysStr.split(',').map(k => k.trim()).filter(k => k) : [];
+        
+        if (!usedKeys.includes(key)) {
+            usedKeys.push(key);
+            localStorage.setItem(USED_KEYS_STORAGE, usedKeys.join(','));
         }
     }
     
@@ -330,7 +323,8 @@
     
     function checkAccessKey() {
         const storedKey = localStorage.getItem(ACCESS_KEY_STORAGE);
-        return storedKey && VALID_ACCESS_KEYS[storedKey];
+        const storedTier = localStorage.getItem(ACCESS_TIER_STORAGE);
+        return storedKey && storedTier;
     }
     
     function getAccessInfo() {
@@ -343,8 +337,14 @@
         }
         
         const storedKey = localStorage.getItem(ACCESS_KEY_STORAGE);
-        if (storedKey && VALID_ACCESS_KEYS[storedKey]) {
-            const keyInfo = VALID_ACCESS_KEYS[storedKey];
+        const storedTier = localStorage.getItem(ACCESS_TIER_STORAGE);
+        const storedContinents = localStorage.getItem('countryBattleRoyale_continents');
+        
+        if (storedKey && storedTier) {
+            const keyInfo = {
+                tier: storedTier,
+                continents: storedContinents ? JSON.parse(storedContinents) : ['all']
+            };
             
             // Check if there are additional continents from multiple Standard keys
             const additionalContinents = localStorage.getItem('countryBattleRoyale_additionalContinents');
@@ -352,7 +352,7 @@
                 try {
                     const continents = JSON.parse(additionalContinents);
                     return {
-                        tier: keyInfo.tier,
+                        tier: storedTier,
                         continents: continents
                     };
                 } catch (e) {
@@ -426,9 +426,6 @@
     }
     
     async function initWheelAccessKeySystem() {
-        // Load access keys from .env file
-        await loadAccessKeysFromEnv();
-        
         const accessInfo = getAccessInfo();
         
         // Hide trial tier card if user already used trial today
@@ -462,11 +459,41 @@
             const newSubmitBtn = submitBtn.cloneNode(true);
             submitBtn.parentNode.replaceChild(newSubmitBtn, submitBtn);
             
-            newSubmitBtn.addEventListener('click', () => {
+            newSubmitBtn.addEventListener('click', async () => {
                 const enteredKey = accessInput.value.trim().toUpperCase();
-                if (VALID_ACCESS_KEYS[enteredKey]) {
-                    const newKeyInfo = VALID_ACCESS_KEYS[enteredKey];
+                
+                if (!enteredKey) {
+                    showNotification('\u274c Please enter an access key.', 'error');
+                    return;
+                }
+                
+                // Disable button and show loading
+                newSubmitBtn.disabled = true;
+                newSubmitBtn.textContent = 'Validating...';
+                
+                try {
+                    // Validate key with server
+                    const validation = await validateAccessKey(enteredKey);
+                    
+                    if (!validation.valid) {
+                        showNotification(`\u274c ${validation.message}`, 'error');
+                        accessInput.value = '';
+                        accessInput.focus();
+                        return;
+                    }
+                    
+                    // Key is valid!
+                    const newKeyInfo = {
+                        tier: validation.tier,
+                        continents: validation.continents,
+                        maxRemovals: validation.maxRemovals
+                    };
+                    
                     const existingKey = localStorage.getItem(ACCESS_KEY_STORAGE);
+                    const existingTier = localStorage.getItem(ACCESS_TIER_STORAGE);
+                    
+                    // Mark the key as used
+                    markKeyAsUsed(enteredKey);
                     
                     // Disable trial mode when activating a paid key
                     if (isTrialMode()) {
@@ -479,27 +506,26 @@
                     }
                     
                     // Handle multiple keys or upgrade
-                    if (existingKey && VALID_ACCESS_KEYS[existingKey]) {
-                        const existingKeyInfo = VALID_ACCESS_KEYS[existingKey];
-                        
+                    if (existingKey && existingTier) {
                         // If new key is Ultimate, upgrade/replace
                         if (newKeyInfo.tier === 'ULTIMATE') {
                             localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
                             localStorage.setItem(ACCESS_TIER_STORAGE, newKeyInfo.tier);
+                            localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(newKeyInfo.continents));
                             localStorage.removeItem('countryBattleRoyale_additionalContinents');
                             showNotification('\u2705 Upgraded to Ultimate Access! Reloading...', 'success');
                         }
                         // If both are Standard, accumulate continents
-                        else if (existingKeyInfo.tier === 'STANDARD' && newKeyInfo.tier === 'STANDARD') {
-                            const currentContinents = JSON.parse(localStorage.getItem('countryBattleRoyale_additionalContinents') || JSON.stringify(existingKeyInfo.continents));
-                            const combinedContinents = [...new Set([...currentContinents, ...newKeyInfo.continents])];
+                        else if (existingTier === 'STANDARD' && newKeyInfo.tier === 'STANDARD') {
+                            const existingContinents = JSON.parse(localStorage.getItem('countryBattleRoyale_continents') || '[]');
+                            const combinedContinents = [...new Set([...existingContinents, ...newKeyInfo.continents])];
                             localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
                             localStorage.setItem(ACCESS_TIER_STORAGE, 'STANDARD');
                             localStorage.setItem('countryBattleRoyale_additionalContinents', JSON.stringify(combinedContinents));
                             showNotification('\u2705 Access key added! Reloading...', 'success');
                         }
                         // If existing is Ultimate, inform user
-                        else if (existingKeyInfo.tier === 'ULTIMATE') {
+                        else if (existingTier === 'ULTIMATE') {
                             showNotification('\u2139\ufe0f You already have Ultimate Access.', 'info');
                             accessInput.value = '';
                             hideAccessModal();
@@ -509,15 +535,21 @@
                         // First key activation
                         localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
                         localStorage.setItem(ACCESS_TIER_STORAGE, newKeyInfo.tier);
+                        localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(newKeyInfo.continents));
                         showNotification('\u2705 Access activated! Reloading...', 'success');
                     }
                     
                     hideAccessModal();
                     setTimeout(() => location.reload(), 1500);
-                } else {
-                    showNotification('\u274c Invalid access key. Please check and try again.', 'error');
+                } catch (error) {
+                    console.error('Error during key validation:', error);
+                    showNotification('\u274c Failed to validate key. Please try again.', 'error');
                     accessInput.value = '';
                     accessInput.focus();
+                } finally {
+                    // Re-enable button
+                    newSubmitBtn.disabled = false;
+                    newSubmitBtn.textContent = 'Activate Key';
                 }
             });
             
@@ -862,44 +894,6 @@ function resizeForViewport(){
     
     function saveRemovedCountries(removed) {
         localStorage.setItem(REMOVED_COUNTRIES_STORAGE, JSON.stringify(removed));
-    }
-    
-    function getAccessInfo() {
-        const storedKey = localStorage.getItem('countryBattleRoyale_accessKey');
-        // Simplified access check for wheel - assumes VALID_ACCESS_KEYS is defined
-        const VALID_ACCESS_KEYS = {
-            'ULTIMATE2026': { tier: 'ULTIMATE', continents: ['all'] },
-            'PREMIUM-ALL': { tier: 'ULTIMATE', continents: ['all'] },
-            'VIP-ULTIMATE': { tier: 'ULTIMATE', continents: ['all'] },
-            'WORLD2026': { tier: 'STANDARD', continents: ['all'] },
-            'GLOBAL-ACCESS': { tier: 'STANDARD', continents: ['all'] },
-            'AMERICAS2026': { tier: 'STANDARD', continents: ['americas'] },
-            'ASIA2026': { tier: 'STANDARD', continents: ['asia_australia'] },
-            'EUROPE2026': { tier: 'STANDARD', continents: ['europe'] },
-            'AFRICA2026': { tier: 'STANDARD', continents: ['africa'] },
-            'DEMO2026': { tier: 'ULTIMATE', continents: ['all'] }
-        };
-        
-        if (storedKey && VALID_ACCESS_KEYS[storedKey]) {
-            const keyInfo = VALID_ACCESS_KEYS[storedKey];
-            
-            // Check if there are additional continents from multiple Standard keys
-            const additionalContinents = localStorage.getItem('countryBattleRoyale_additionalContinents');
-            if (additionalContinents) {
-                try {
-                    const continents = JSON.parse(additionalContinents);
-                    return {
-                        tier: keyInfo.tier,
-                        continents: continents
-                    };
-                } catch (e) {
-                    return keyInfo;
-                }
-            }
-            
-            return keyInfo;
-        }
-        return null;
     }
     
     function openRemoveCountryModal() {
