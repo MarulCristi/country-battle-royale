@@ -39,7 +39,12 @@ canvas {border:2px solid rgba(255,215,0,0.4);background:rgba(0,0,0,0.25);backdro
 <script>
 // Trial mode support - use string literals to avoid conflicts
 function isTrialMode() {
-    return localStorage.getItem('countryBattleRoyale_trialMode') === 'true';
+    const isTrial = localStorage.getItem('countryBattleRoyale_trialMode') === 'true';
+    // Ensure trial users are always on 'all' continent
+    if (isTrial && localStorage.getItem('selectedContinent') !== 'all') {
+        localStorage.setItem('selectedContinent', 'all');
+    }
+    return isTrial;
 }
 
 function getTrialSequenceStep() {

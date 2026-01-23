@@ -39,6 +39,8 @@ function isTrialMode() {
 function enableTrialMode() {
     localStorage.setItem(TRIAL_MODE_STORAGE, 'true');
     resetTrialBattlesIfNewDay();
+    // Force trial users to use 'all' (world) continent
+    localStorage.setItem('selectedContinent', 'all');
 }
 
 function getTrialBattlesUsed() {

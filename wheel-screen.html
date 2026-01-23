@@ -724,6 +724,12 @@
         if (continentSelect) {
             continentSelect.value = 'all';
             continentSelect.disabled = true;
+            // Ensure localStorage is updated to 'all'
+            if (typeof setCurrentContinent === 'function') {
+                setCurrentContinent('all');
+            } else {
+                localStorage.setItem('selectedContinent', 'all');
+            }
         }
         
         // Hide navigation buttons for trial users (enforced sequence)

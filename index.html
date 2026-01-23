@@ -242,7 +242,12 @@
     <script>
         // Trial mode support - use constants from game.js
         function isTrialModeLocal() {
-            return localStorage.getItem('countryBattleRoyale_trialMode') === 'true';
+            const isTrial = localStorage.getItem('countryBattleRoyale_trialMode') === 'true';
+            // Ensure trial users are always on 'all' continent
+            if (isTrial && localStorage.getItem('selectedContinent') !== 'all') {
+                localStorage.setItem('selectedContinent', 'all');
+            }
+            return isTrial;
         }
         
         function getTrialSequenceStepLocal() {
