@@ -766,12 +766,18 @@ function renderCountryGrids() {
     continentData = getCurrentContinentData();
     continentCountries = getCountriesByContinent(currentContinent);
     
+    const removedStr = localStorage.getItem('countryBattleRoyale_removedCountries');
+    let removed = {};
+    if (removedStr) {
+        removed = JSON.parse(removedStr);
+    }
+    
     // Get search values
     const searchValue1 = search1 ? search1.value.toLowerCase().trim() : '';
     const searchValue2 = search2 ? search2.value.toLowerCase().trim() : '';
     
     Object.keys(continentCountries).forEach(country => {
-        if (continentData.countries[country]?.eliminated) return;
+        if (continentData.countries[country]?.eliminated || removed[country]) return;
         
         const countryLower = country.toLowerCase();
         
@@ -1170,6 +1176,7 @@ function setupBattleArena() {
 // Play epic battle animation with diverse attacks - SIMPLIFIED VERSION
 function playBattleAnimation(battleDuration = 10) {
     return new Promise(resolve => {
+
         const fighter1 = document.querySelector('.fighter-1');
         const fighter2 = document.querySelector('.fighter-2');
         const battleEffects = document.getElementById('battle-effects');
@@ -1180,16 +1187,23 @@ function playBattleAnimation(battleDuration = 10) {
         // Add fighting state
         fighter1.classList.add('fighting');
         fighter2.classList.add('fighting');
+
         
         // Randomized start commentary
         updateCommentary(battleStartCommentaryOptions[Math.floor(Math.random() * battleStartCommentaryOptions.length)]());
+
+        const availableAttacks = {
+            [selectedCountries.country1]: [...continentCountries[selectedCountries.country1].attacks],
+            [selectedCountries.country2]: [...continentCountries[selectedCountries.country2].attacks]
+        };
+
           // Simplified battle with dynamic attack intervals based on speed
         let attackCount = 0;
         const currentSpeed = battleSpeed.settings[battleSpeed.current];
         const maxAttacks = Math.floor(battleDuration * 1000 / currentSpeed.attackInterval);
         
         const attackInterval = setInterval(() => {
-            attackCount++;
+             attackCount++;
             
             if (attackCount > maxAttacks) {
                 clearInterval(attackInterval);
@@ -1224,10 +1238,15 @@ function playBattleAnimation(battleDuration = 10) {
                 return;
             }
             
-            // Random attacker
             const attacker = Math.random() < 0.5 ? selectedCountries.country1 : selectedCountries.country2;
-            const attackerData = continentCountries[attacker];
-            const attack = attackerData.attacks[Math.floor(Math.random() * attackerData.attacks.length)];
+            const attackerData = continentCountries[attacker]; // Get full country data
+            
+            // --- NEW: Pick an unrepeated attack or refill if empty ---
+            if (availableAttacks[attacker].length === 0) {
+                availableAttacks[attacker] = [...attackerData.attacks]; // Refill if ran out
+            }
+            const attackIndex = Math.floor(Math.random() * availableAttacks[attacker].length);
+            const attack = availableAttacks[attacker].splice(attackIndex, 1)[0]; // Remove and use this attack
 
             // Helper: strip emojis from attack labels so commentary stays plain-text
             const stripEmojis = (s) => {
@@ -1239,18 +1258,27 @@ function playBattleAnimation(battleDuration = 10) {
                 }
             };
 
-            const attackLabel = stripEmojis(attack) || attack;
-            const strengths = attackerData.strengths || [];
-            const sampleStrength = strengths.length ? strengths[Math.floor(Math.random() * strengths.length)] : '';
+            const attackLabel = `<strong>${stripEmojis(attack) || attack}</strong>`;
 
-            // Short, emoji-free commentary options (kept concise for readability)
+            // Commentary always shows the attack (plain text)
             const commentaryOptions = [
                 `${attacker} uses ${attackLabel}.`,
                 `${attacker} attacks with ${attackLabel}.`,
-                sampleStrength ? `${attacker} leans on ${sampleStrength}.` : `${attacker} makes a move.`,
-                attackerData.specialty ? `${attacker}: ${attackerData.specialty}.` : `${attacker} acts.`,
-                `${attackLabel} hits its mark.`
+                `${attackLabel} hits its mark!`,
+                `${attacker} unleashes ${attackLabel}.`,
+                `A sudden ${attackLabel} from ${attacker}!`,
+                `Devastating! ${attacker} lands a ${attackLabel}.`,
+                `${attacker} goes on the offensive with ${attackLabel}.`,
+                `Ouch! ${attacker}'s ${attackLabel} looks painful.`,
+                `${attacker} surprises the enemy with ${attackLabel}.`,
+                `The crowd gasps as ${attacker} uses ${attackLabel}.`,
+                `No holding back! ${attacker} strikes with ${attackLabel}.`,
+                `${attackLabel} from ${attacker} shakes the battlefield!`,
+                `A classic move—${attacker} executes ${attackLabel}.`,
+                `${attacker} tries to wrap it up with ${attackLabel}.`,
+                `Critical strike! ${attacker}'s ${attackLabel} lands clean.`
             ];
+
             updateCommentary(commentaryOptions[Math.floor(Math.random() * commentaryOptions.length)]);
             showAttackAnimation(attack, attacker);
             
@@ -1438,8 +1466,8 @@ function ensureBattleEffectStyles() {
     .explosion-core{position:absolute;border-radius:50%;background:radial-gradient(circle,#fff,#fdd835,#f57c00,#e65100);pointer-events:none;z-index:3200;animation:explosionPulse .9s ease-out forwards;mix-blend-mode:screen;}
     .explosion-particle{position:absolute;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#fff,#ff9100,#ff3d00);pointer-events:none;z-index:3200;animation:particleFly .8s ease-out forwards;mix-blend-mode:screen;}
 
-    /* Global overlay */
-    .global-effect-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3000;mix-blend-mode:normal;}
+    /* Global overlay - FIXED FOR FULL VIEWPORT COVERAGE */
+    .global-effect-overlay{position:fixed !important;top:0 !important;left:0 !important;width:100vw !important;height:100vh !important;pointer-events:none;overflow:visible;z-index:9999;mix-blend-mode:normal;margin:0;padding:0;border:none;}
     .global-effect-overlay.fullscreen-wave{background:linear-gradient(180deg,rgba(33,150,243,0.15),rgba(3,169,244,0.25),rgba(2,119,189,0.2));backdrop-filter:blur(2px);}
     .tsunami-emoji{position:absolute;font-size:3.2rem;filter:drop-shadow(0 0 6px rgba(255,255,255,0.5));}
     .shockwave{position:absolute;left:50%;top:50%;width:320px;height:320px;border:4px solid rgba(255,255,255,.9);border-radius:50%;animation:shockwaveExpand 1.4s cubic-bezier(.4,.02,.2,.97) forwards;mix-blend-mode:screen;box-shadow:0 0 35px 5px rgba(255,255,255,.8),0 0 90px 15px rgba(255,140,0,.5);}
@@ -1452,13 +1480,11 @@ function ensureBattleEffectStyles() {
     document.head.appendChild(style);
 }
 
-// Helper to create / attach a global overlay inside the battle arena
+// Helper to create / attach a global overlay as a fixed viewport element
 function createGlobalOverlay(extraClass=''){ 
-    const arena = document.getElementById('battle-arena');
-    if(!arena) return null; 
     const overlay = document.createElement('div');
     overlay.className = `global-effect-overlay ${extraClass}`.trim();
-    arena.appendChild(overlay);
+    document.body.appendChild(overlay);
     return overlay;
 }
 
@@ -1735,7 +1761,7 @@ function updateCommentary(text) {
     if (!text) {
         commentary.style.opacity = '0';
         setTimeout(() => {
-            commentary.textContent = '';
+            commentary.innerHTML = ''; // <--- Change this to innerHTML
             commentary.style.display = 'none';
         }, 300);
         return;
@@ -1745,7 +1771,7 @@ function updateCommentary(text) {
     commentary.style.display = '';
     commentary.style.opacity = '0';
     setTimeout(() => {
-        commentary.textContent = text;
+        commentary.innerHTML = text; // <--- Change this to innerHTML
         commentary.style.opacity = '1';
     }, 300);
 }

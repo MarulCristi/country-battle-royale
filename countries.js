@@ -337,7 +337,7 @@ const worldCountries = {
         attacks: ["💃 Flamenco Stomp", "🐂 Bull Run", "🥘 Paella Defense", "🍷 Sangria Splash", "😴 Siesta Slowdown", "⚽ Tiki-Taka Confusion", "🏖️ Beach Invasion", "🎉 Fiesta Overload", "🎸 Guitar Strum Stun", "🦑 Octopus Tentacle", "👑 Royal Legacy", "🌞 Eternal Summer"]
     },
     "Russia": {
-        continent: "europe",
+        continent: ["europe", "asia_australia"],
         flag: "https://flagcdn.com/w320/ru.png",
         capital: "Moscow",
         strengths: ["vast land mass", "cold endurance", "resource reserves", "railway logistics", "space heritage", "engineering depth", "chess analytics", "ice operation drills", "long range planning", "energy leverage", "winter adaptation", "heavy industry"],
@@ -385,7 +385,7 @@ const worldCountries = {
         attacks: ["🛢️ Oil Fund Strike", "⛰️ Fjord Maze", "⛷️ Ski Jump Attack", "🐟 Salmon Slap", "💰 Price Shock", "👹 Troll Emergence", "🌌 Aurora Confusion", "⛵ Viking Longship", "❄️ Blizzard Blast", "⚡ Hydro Power Surge", "🧀 Brown Cheese Weapon", "🎿 Cross-Country Endurance"]
     },
     "Turkey": {
-        continent: "europe",
+        continent: ["europe", "asia_australia"],
         flag: "https://flagcdn.com/w320/tr.png",
         capital: "Ankara",
         strengths: ["ottoman nostalgia", "bridge between worlds", "kebab obsession", "earthquake zones", "european union rejection", "bosphorus control", "turkish delight", "carpet bazaars", "hammam culture", "coffee house tradition", "tulip origins", "döner dominance"],
@@ -882,7 +882,7 @@ const worldCountries = {
         attacks: ["🏰 Knights of Malta Defense", "🥟 Pastizzi Grease Bomb", "🎬 Film Location Fee", "🏝️ Island Fortress", "💰 Crypto Tax Haven", "🗣️ Maltese-English Switch", "☀️ Mediterranean Sun Burn", "🚢 Siege Expertise", "🏛️ Megalithic Temple Crush", "⛪ Catholic Island Power", "🌊 Boat Migration Crisis", "🎭 British Colonial Accent"]
     },
     "Cyprus": {
-        continent: "europe",
+        continent: ["europe", "asia_australia"],
         flag: "https://flagcdn.com/w160/cy.png",
         capital: "Nicosia",
         strengths: ["divided capital", "halloumi cheese", "british bases", "beach tourism", "aphrodite birthplace", "turkish occupation", "wine tradition", "tax benefits"],
@@ -958,7 +958,7 @@ const worldCountries = {
     },
     "Zambia": {
         continent: "africa",
-        flag: "https://flagcdn.com/w160/za.png",
+        flag: "https://flagcdn.com/w160/zm.png",
         capital: "Lusaka",
         strengths: ["victoria falls share", "copper mining", "wildlife parks", "peaceful democracy", "nshima obsession", "landlocked struggles"],
         specialty: "Shares Victoria Falls but gets less credit",

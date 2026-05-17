@@ -129,6 +129,24 @@
         .continent-selector select{background:rgba(0,40,80,0.8);color:#e6f6ff;border:1px solid rgba(255,215,0,0.3);border-radius:6px;padding:8px 12px;font-family:'Roboto Mono',monospace;font-size:0.85rem;cursor:pointer;outline:none;transition:all 0.2s;}
         .continent-selector select:hover{border-color:rgba(255,215,0,0.6);background:rgba(0,50,100,0.9);}
         .continent-selector select:focus{border-color:#ffd700;box-shadow:0 0 8px rgba(255,215,0,0.4);}
+        
+        /* Changelogs Button & Modal */
+        .changelogs-btn{position:fixed;bottom:20px;left:20px;z-index:100;width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#ffd700,#ff9800);border:2px solid rgba(255,255,255,0.8);font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(255,215,0,0.6);transition:all 0.3s ease;display:flex;align-items:center;justify-content:center;}
+        .changelogs-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(255,215,0,0.8);}
+        
+        .changelogs-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);backdrop-filter:blur(10px);z-index:10000;justify-content:center;align-items:center;padding:20px;}
+        .changelogs-modal-content{background:linear-gradient(135deg,rgba(15,32,55,0.95),rgba(32,58,67,0.95));border:2px solid rgba(52,152,219,0.5);border-radius:20px;padding:30px;max-width:500px;width:100%;max-height:80vh;overflow-y:auto;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.5);}
+        .changelogs-close{position:absolute;top:15px;right:15px;background:rgba(231,76,60,0.8);border:none;color:#fff;font-size:1.8rem;width:40px;height:40px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.3s;}
+        .changelogs-close:hover{background:rgba(231,76,60,1);transform:scale(1.1);}
+        
+        .changelogs-modal-content h2{font-family:'Orbitron',sans-serif;color:#ffd700;font-size:1.5rem;margin-bottom:20px;text-align:center;}
+        .changelogs-list{display:flex;flex-direction:column;gap:12px;}
+        .changelog-item{background:rgba(20,40,65,0.6);border-left:4px solid rgba(255,215,0,0.6);padding:15px;border-radius:8px;transition:all 0.3s;}
+        .changelog-item:hover{background:rgba(20,40,65,0.8);border-left-color:#ffd700;}
+        .changelog-item strong{color:#3498db;display:block;margin-bottom:5px;}
+        .changelog-item p{color:#e6f6ff;font-size:0.9rem;margin:0;}
+
+        .continent-selector select:focus{border-color:#ffd700;box-shadow:0 0 8px rgba(255,215,0,0.4);}
         .continent-selector select option.locked{color:#e74c3c;font-style:italic;background:rgba(231,76,60,0.1);}
         .continent-selector select option:not(.locked){color:#27ae60;font-weight:600;}
         .continent-info{margin-top:12px;padding:10px;background:rgba(0,30,60,0.8);border:1px solid rgba(52,152,219,0.4);border-radius:8px;font-size:0.7rem;color:#b0d4f1;line-height:1.4;}
@@ -171,6 +189,30 @@
             <button id="closeRemovalModal" class="close-removal-btn">Close</button>
         </div>
     </div>
+
+    <!-- Changelogs Modal -->
+    <div id="changelogsModal" class="changelogs-modal">
+        <div class="changelogs-modal-content">
+            <button class="changelogs-close" onclick="document.getElementById('changelogsModal').style.display='none';">×</button>
+            <h2>Latest Updates - May 17</h2>
+            <div class="changelogs-list">
+                <div class="changelog-item">
+                    <strong>⚔️ New Battling Attack Logic</strong>
+                    <p>Attacks no longer repeat, and there's 10 in total per country. More to add in the future</p>
+                </div>
+                <div class="changelog-item">
+                    <strong>💰 Free Trial</strong>
+                    <p>Enforced sequence where you can play 3 battles per day for free</p>
+                </div>
+                <div class="changelog-item">
+                    <strong>🏆 Country Elimination</strong>
+                    <p>Losing countries removed, persistent tracking, reset functionality</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button id="changelogsBtn" class="changelogs-btn" onclick="document.getElementById('changelogsModal').style.display='flex';">📋</button>
 
     <div class="screen-switch">
         <button class="switch-btn active" disabled>Country Wheel</button>
@@ -425,172 +467,172 @@
         }, 3000);
     }
     
-    async function initWheelAccessKeySystem() {
-        const accessInfo = getAccessInfo();
+async function initWheelAccessKeySystem() {
+    const accessInfo = getAccessInfo();
+    
+    // Hide trial tier card if user already used trial today
+    const trialUsedToday = localStorage.getItem('countryBattleRoyale_trialDate') === new Date().toDateString();
+    const trialCard = document.getElementById('trialTierCard');
+    if (trialCard && trialUsedToday) {
+        trialCard.style.display = 'none';
+    }
+    
+    // Show/hide close button based on access status
+    const closeBtn = document.getElementById('accessModalClose');
+    if (closeBtn && accessInfo) {
+        closeBtn.style.display = 'block';
+        closeBtn.addEventListener('click', hideAccessModal);
+    }
+    
+    // Submit access key button (add listeners regardless of access status)
+    const submitBtn = document.getElementById('submitAccessKey');
+    const accessInput = document.getElementById('accessKeyInput');
+    
+    if (submitBtn && accessInput) {
+        // Remove any existing listeners
+        const newSubmitBtn = submitBtn.cloneNode(true);
+        submitBtn.parentNode.replaceChild(newSubmitBtn, submitBtn);
         
-        // Hide trial tier card if user already used trial today
-        const trialUsedToday = localStorage.getItem('countryBattleRoyale_trialDate') === new Date().toDateString();
-        const trialCard = document.getElementById('trialTierCard');
-        if (trialCard && trialUsedToday) {
-            trialCard.style.display = 'none';
-        }
-        
-        // Show/hide close button based on access status
-        const closeBtn = document.getElementById('accessModalClose');
-        if (closeBtn && accessInfo) {
-            closeBtn.style.display = 'block';
-            closeBtn.addEventListener('click', hideAccessModal);
-        }
-        
-        if (!accessInfo) {
-            showAccessModal();
-            return false;
-        } else {
-            // User already has access, hide the modal
-            hideAccessModal();
-        }
-        
-        // Submit access key button
-        const submitBtn = document.getElementById('submitAccessKey');
-        const accessInput = document.getElementById('accessKeyInput');
-        
-        if (submitBtn && accessInput) {
-            // Remove any existing listeners
-            const newSubmitBtn = submitBtn.cloneNode(true);
-            submitBtn.parentNode.replaceChild(newSubmitBtn, submitBtn);
+        newSubmitBtn.addEventListener('click', async () => {
+            const enteredKey = accessInput.value.trim().toUpperCase();
             
-            newSubmitBtn.addEventListener('click', async () => {
-                const enteredKey = accessInput.value.trim().toUpperCase();
+            if (!enteredKey) {
+                showNotification('\u274c Please enter an access key.', 'error');
+                return;
+            }
+            
+            // Disable button and show loading
+            newSubmitBtn.disabled = true;
+            newSubmitBtn.textContent = 'Validating...';
+            
+            try {
+                // Validate key with server
+                const validation = await validateAccessKey(enteredKey);
                 
-                if (!enteredKey) {
-                    showNotification('\u274c Please enter an access key.', 'error');
+                if (!validation.valid) {
+                    showNotification(`\u274c ${validation.message}`, 'error');
+                    accessInput.value = '';
+                    accessInput.focus();
                     return;
                 }
                 
-                // Disable button and show loading
-                newSubmitBtn.disabled = true;
-                newSubmitBtn.textContent = 'Validating...';
+                // Key is valid!
+                const newKeyInfo = {
+                    tier: validation.tier,
+                    continents: validation.continents,
+                    maxRemovals: validation.maxRemovals
+                };
                 
-                try {
-                    // Validate key with server
-                    const validation = await validateAccessKey(enteredKey);
-                    
-                    if (!validation.valid) {
-                        showNotification(`\u274c ${validation.message}`, 'error');
-                        accessInput.value = '';
-                        accessInput.focus();
-                        return;
-                    }
-                    
-                    // Key is valid!
-                    const newKeyInfo = {
-                        tier: validation.tier,
-                        continents: validation.continents,
-                        maxRemovals: validation.maxRemovals
-                    };
-                    
-                    const existingKey = localStorage.getItem(ACCESS_KEY_STORAGE);
-                    const existingTier = localStorage.getItem(ACCESS_TIER_STORAGE);
-                    
-                    // Mark the key as used
-                    markKeyAsUsed(enteredKey);
-                    
-                    // Disable trial mode when activating a paid key
-                    if (isTrialMode()) {
-                        localStorage.removeItem('countryBattleRoyale_trialMode');
-                        localStorage.removeItem('countryBattleRoyale_trialBattles');
-                        localStorage.removeItem('countryBattleRoyale_trialDate');
-                        localStorage.removeItem('countryBattleRoyale_trialSequence');
-                        localStorage.removeItem('countryBattleRoyale_trialCountry1');
-                        localStorage.removeItem('countryBattleRoyale_trialCountry2');
-                    }
-                    
-                    // Handle multiple keys or upgrade
-                    if (existingKey && existingTier) {
-                        // If new key is Ultimate, upgrade/replace
-                        if (newKeyInfo.tier === 'ULTIMATE') {
-                            localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
-                            localStorage.setItem(ACCESS_TIER_STORAGE, newKeyInfo.tier);
-                            localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(newKeyInfo.continents));
-                            localStorage.removeItem('countryBattleRoyale_additionalContinents');
-                            showNotification('\u2705 Upgraded to Ultimate Access! Reloading...', 'success');
-                        }
-                        // If both are Standard, accumulate continents
-                        else if (existingTier === 'STANDARD' && newKeyInfo.tier === 'STANDARD') {
-                            const existingContinents = JSON.parse(localStorage.getItem('countryBattleRoyale_continents') || '[]');
-                            const combinedContinents = [...new Set([...existingContinents, ...newKeyInfo.continents])];
-                            localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
-                            localStorage.setItem(ACCESS_TIER_STORAGE, 'STANDARD');
-                            localStorage.setItem('countryBattleRoyale_additionalContinents', JSON.stringify(combinedContinents));
-                            showNotification('\u2705 Access key added! Reloading...', 'success');
-                        }
-                        // If existing is Ultimate, inform user
-                        else if (existingTier === 'ULTIMATE') {
-                            showNotification('\u2139\ufe0f You already have Ultimate Access.', 'info');
-                            accessInput.value = '';
-                            hideAccessModal();
-                            return;
-                        }
-                    } else {
-                        // First key activation
+                const existingKey = localStorage.getItem(ACCESS_KEY_STORAGE);
+                const existingTier = localStorage.getItem(ACCESS_TIER_STORAGE);
+                
+                // Mark the key as used
+                markKeyAsUsed(enteredKey);
+                
+                // Disable trial mode when activating a paid key
+                if (isTrialMode()) {
+                    localStorage.removeItem('countryBattleRoyale_trialMode');
+                    localStorage.removeItem('countryBattleRoyale_trialBattles');
+                    localStorage.removeItem('countryBattleRoyale_trialDate');
+                    localStorage.removeItem('countryBattleRoyale_trialSequence');
+                    localStorage.removeItem('countryBattleRoyale_trialCountry1');
+                    localStorage.removeItem('countryBattleRoyale_trialCountry2');
+                }
+                
+                // Handle multiple keys or upgrade
+                if (existingKey && existingTier) {
+                    // If new key is Ultimate, upgrade/replace
+                    if (newKeyInfo.tier === 'ULTIMATE') {
                         localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
                         localStorage.setItem(ACCESS_TIER_STORAGE, newKeyInfo.tier);
                         localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(newKeyInfo.continents));
-                        showNotification('\u2705 Access activated! Reloading...', 'success');
+                        localStorage.removeItem('countryBattleRoyale_additionalContinents');
+                        showNotification('\u2705 Upgraded to Ultimate Access! Reloading...', 'success');
                     }
-                    
-                    hideAccessModal();
-                    setTimeout(() => location.reload(), 1500);
-                } catch (error) {
-                    console.error('Error during key validation:', error);
-                    showNotification('\u274c Failed to validate key. Please try again.', 'error');
-                    accessInput.value = '';
-                    accessInput.focus();
-                } finally {
-                    // Re-enable button
-                    newSubmitBtn.disabled = false;
-                    newSubmitBtn.textContent = 'Activate Key';
-                }
-            });
-            
-            accessInput.addEventListener('keypress', (e) => {
-                if (e.key === 'Enter') {
-                    newSubmitBtn.click();
-                }
-            });
-        }
-        
-        // Tier selection buttons
-        const tierButtons = document.querySelectorAll('[data-tier]');
-        tierButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const tier = btn.getAttribute('data-tier');
-                
-                // Handle Trial tier
-                if (tier === 'TRIAL') {
-                    localStorage.setItem('countryBattleRoyale_trialMode', 'true');
-                    // Reset trial data
-                    const today = new Date().toDateString();
-                    localStorage.setItem('countryBattleRoyale_trialDate', today);
-                    localStorage.setItem('countryBattleRoyale_trialBattles', '0');
-                    setTrialSequenceStep('wheel');
-                    
-                    showNotification('✅ Trial Mode activated! You have 3 battles per day. Starting with Country Wheel...', 'success');
-                    hideAccessModal();
-                    
-                    // Reload page to apply trial restrictions
-                    setTimeout(() => {
-                        location.reload();
-                    }, 1500);
-                    return;
+                    // If both are Standard, accumulate continents
+                    else if (existingTier === 'STANDARD' && newKeyInfo.tier === 'STANDARD') {
+                        const existingContinents = JSON.parse(localStorage.getItem('countryBattleRoyale_continents') || '[]');
+                        const combinedContinents = [...new Set([...existingContinents, ...newKeyInfo.continents])];
+                        localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
+                        localStorage.setItem(ACCESS_TIER_STORAGE, 'STANDARD');
+                        localStorage.setItem('countryBattleRoyale_additionalContinents', JSON.stringify(combinedContinents));
+                        showNotification('\u2705 Access key added! Reloading...', 'success');
+                    }
+                    // If existing is Ultimate, inform user
+                    else if (existingTier === 'ULTIMATE') {
+                        showNotification('\u2139\ufe0f You already have Ultimate Access.', 'info');
+                        accessInput.value = '';
+                        hideAccessModal();
+                        return;
+                    }
+                } else {
+                    // First key activation
+                    localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
+                    localStorage.setItem(ACCESS_TIER_STORAGE, newKeyInfo.tier);
+                    localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(newKeyInfo.continents));
+                    showNotification('\u2705 Access activated! Reloading...', 'success');
                 }
                 
-                window.open('https://buymeacoffee.com/countrybattleroyale', '_blank');
-            });
+                hideAccessModal();
+                setTimeout(() => location.reload(), 1500);
+            } catch (error) {
+                console.error('Error during key validation:', error);
+                showNotification('\u274c Failed to validate key. Please try again.', 'error');
+                accessInput.value = '';
+                accessInput.focus();
+            } finally {
+                // Re-enable button
+                newSubmitBtn.disabled = false;
+                newSubmitBtn.textContent = 'Activate Key';
+            }
         });
         
-        return true;
+        accessInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                newSubmitBtn.click();
+            }
+        });
     }
+    
+    // Tier selection buttons (add listeners regardless of access status)
+    const tierButtons = document.querySelectorAll('[data-tier]');
+    tierButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tier = btn.getAttribute('data-tier');
+            
+            // Handle Trial tier
+            if (tier === 'TRIAL') {
+                localStorage.setItem('countryBattleRoyale_trialMode', 'true');
+                // Reset trial data
+                const today = new Date().toDateString();
+                localStorage.setItem('countryBattleRoyale_trialDate', today);
+                localStorage.setItem('countryBattleRoyale_trialBattles', '0');
+                setTrialSequenceStep('wheel');
+                
+                showNotification('✅ Trial Mode activated! You have 3 battles per day. Starting with Country Wheel...', 'success');
+                hideAccessModal();
+                
+                // Reload page to apply trial restrictions
+                setTimeout(() => {
+                    location.reload();
+                }, 1500);
+                return;
+            }
+            
+            window.open('https://buymeacoffee.com/countrybattleroyale', '_blank');
+        });
+    });
+    
+    if (!accessInfo) {
+        showAccessModal();
+        return false;
+    } else {
+        // User already has access, hide the modal
+        hideAccessModal();
+    }
+    
+    return true;
+}
     
     function setupContinentSelector() {
         const accessInfo = getAccessInfo();
@@ -945,38 +987,39 @@ function resizeForViewport(){
                 <div style="color:${isRemoved ? '#e74c3c' : '#27ae60'};font-weight:700;">${isRemoved ? '✖' : '✓'}</div>
             `;
             
-            item.addEventListener('click', () => {
-                if (isRemoved) {
-                    // Restore country
-                    delete removedCountries[countryName];
-                    item.classList.remove('removed');
-                    item.querySelector('div:last-child').style.color = '#27ae60';
-                    item.querySelector('div:last-child').textContent = '✓';
-                } else {
-                    // Remove country (with limit check for "All Countries" Standard tier only)
-                    if (isAllCountries && !isUltimate && Object.keys(removedCountries).length >= MAX_REMOVALS) {
-                        alert(`❌ Cannot remove more countries!\\n\\nYou've reached the maximum limit of ${MAX_REMOVALS} removals when "Worldwide" is selected.\\n\\nUpgrade to Ultimate Access for unlimited removals!`);
-                        return;
-                    }
-                    
-                    removedCountries[countryName] = true;
-                    item.classList.add('removed');
-                    item.querySelector('div:last-child').style.color = '#e74c3c';
-                    item.querySelector('div:last-child').textContent = '✖';
-                }
-                
-                saveRemovedCountries(removedCountries);
-                
-                // Update limit text
-                const newTotal = Object.keys(removedCountries).length;
-                if (isAllCountries && !isUltimate) {
-                    limitText.innerHTML = newTotal >= MAX_REMOVALS 
-                        ? `<span style="color:#e74c3c;">⚠️ Maximum removals reached (${newTotal}/${MAX_REMOVALS})</span><br><small>You cannot remove more countries when "Worldwide" is selected</small>`
-                        : `<span style="color:#ffd700;">✓ Worldwide Mode: ${newTotal}/${MAX_REMOVALS} countries removed</span><br><small>You can remove up to ${MAX_REMOVALS - newTotal} more countries</small>`;
-                } else if (isAllCountries && isUltimate) {
-                    limitText.innerHTML = `<span style="color:#ffd700;">✓ Ultimate Access: Unlimited Removals</span><br><small>${newTotal} countries removed (no limit)</small>`;
-                }
-            });
+item.addEventListener('click', () => {
+    const currentlyRemoved = item.classList.contains('removed');
+    if (currentlyRemoved) {
+        // Restore country
+        delete removedCountries[countryName];
+        item.classList.remove('removed');
+        item.querySelector('div:last-child').style.color = '#27ae60';
+        item.querySelector('div:last-child').textContent = '✓';
+    } else {
+        // Remove country (with limit check for "All Countries" Standard tier only)
+        if (isAllCountries && !isUltimate && Object.keys(removedCountries).length >= MAX_REMOVALS) {
+            alert(`❌ Cannot remove more countries!\n\nYou've reached the maximum limit of ${MAX_REMOVALS} removals when "Worldwide" is selected.\n\nUpgrade to Ultimate Access for unlimited removals!`);
+            return;
+        }
+        
+        removedCountries[countryName] = true;
+        item.classList.add('removed');
+        item.querySelector('div:last-child').style.color = '#e74c3c';
+        item.querySelector('div:last-child').textContent = '✖';
+    }
+    
+    saveRemovedCountries(removedCountries);
+    
+    // Update limit text
+    const newTotal = Object.keys(removedCountries).length;
+    if (isAllCountries && !isUltimate) {
+        limitText.innerHTML = newTotal >= MAX_REMOVALS 
+            ? `<span style="color:#e74c3c;">⚠️ Maximum removals reached (${newTotal}/${MAX_REMOVALS})</span><br><small>You cannot remove more countries when "Worldwide" is selected</small>`
+            : `<span style="color:#ffd700;">✓ Worldwide Mode: ${newTotal}/${MAX_REMOVALS} countries removed</span><br><small>You can remove up to ${MAX_REMOVALS - newTotal} more countries</small>`;
+    } else if (isAllCountries && isUltimate) {
+        limitText.innerHTML = `<span style="color:#ffd700;">✓ Ultimate Access: Unlimited Removals</span><br><small>${newTotal} countries removed (no limit)</small>`;
+    }
+});
             
             listContainer.appendChild(item);
         });

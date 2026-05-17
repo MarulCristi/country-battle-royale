@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Changelogs - Country Battle Royale</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0a1628 0%, #1a2f4a 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .changelogs-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(15, 32, 55, 0.8);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(52, 152, 219, 0.5);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .changelogs-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .changelogs-header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            margin-bottom: 10px;
+        }
+
+        .changelogs-header p {
+            color: #b0d4f1;
+            font-size: 1.1rem;
+        }
+
+        .changelog-entry {
+            margin-bottom: 40px;
+            padding: 25px;
+            background: rgba(20, 40, 65, 0.6);
+            border-left: 4px solid rgba(255, 215, 0, 0.6);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .changelog-entry:hover {
+            background: rgba(20, 40, 65, 0.8);
+            border-left-color: #ffd700;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.2);
+        }
+
+        .changelog-entry h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: #ffd700;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+
+        .changelog-entry h3 {
+            color: #3498db;
+            font-size: 1.1rem;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .changelog-entry ul {
+            list-style: none;
+            margin-left: 0;
+        }
+
+        .changelog-entry li {
+            color: #e6f6ff;
+            margin-bottom: 8px;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .changelog-entry li:before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #ffd700;
+        }
+
+        .add-changelog-guide {
+            background: rgba(46, 204, 113, 0.15);
+            border: 2px solid rgba(46, 204, 113, 0.5);
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 50px;
+        }
+
+        .add-changelog-guide h2 {
+            color: #2ecc71;
+            font-family: 'Orbitron', sans-serif;
+            margin-bottom: 15px;
+        }
+
+        .add-changelog-guide p {
+            color: #b0d4f1;
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+
+        .add-changelog-guide code {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(46, 204, 113, 0.3);
+            padding: 10px 15px;
+            border-radius: 5px;
+            display: block;
+            margin: 12px 0;
+            color: #2ecc71;
+            font-family: 'Roboto Mono', monospace;
+            overflow-x: auto;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 40px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+            padding: 12px 24px;
+            border-radius: 30px;
+            border: 2px solid rgba(255, 215, 0, 0.6);
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 140, 0, 0.2));
+            color: #ffeaa7;
+            cursor: pointer;
+            transition: 0.25s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .nav-btn:hover {
+            background: linear-gradient(135deg, #ffd700, #ff9800);
+            color: #1a1a1a;
+            box-shadow: 0 0 18px rgba(255, 215, 0, 0.6);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 600px) {
+            .changelogs-container {
+                padding: 20px;
+            }
+
+            .changelogs-header h1 {
+                font-size: 2rem;
+            }
+
+            .changelog-entry {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="changelogs-container">
+        <div class="changelogs-header">
+            <h1>📋 CHANGELOGS</h1>
+            <p>Track all updates and improvements to Country Battle Royale</p>
+        </div>
+
+        <div class="changelog-entry">
+            <h2>🚀 MASSIVE IMPROVEMENTS IMPLEMENTED</h2>
+            
+            <h3>⚔️ Enhanced Battle System</h3>
+            <ul>
+                <li><strong>Fixed Particle Effects</strong> - Particles now correctly originate from attacking countries</li>
+                <li><strong>Extended Battle Duration</strong> - Battles last 23 seconds with 7 distinct phases</li>
+                <li><strong>Pre-Result Animation</strong> - Countries dramatically disappear before winner reveal</li>
+                <li><strong>Better Attack Detection</strong> - Improved attack type recognition for accurate animations</li>
+            </ul>
+
+            <h3>🎨 Complete Visual Overhaul</h3>
+            <ul>
+                <li><strong>New Professional Color Scheme</strong> - Deep blue/teal gradient with map-like patterns</li>
+                <li><strong>Map Background</strong> - Subtle SVG patterns for authentic atmosphere</li>
+                <li><strong>Enhanced Glass Morphism</strong> - Modern frosted glass effects with blue accents</li>
+                <li><strong>Gradient Headers</strong> - Multi-color gradient text for titles</li>
+            </ul>
+
+            <h3>🤖 Improved AI Commentary</h3>
+            <ul>
+                <li><strong>Better Font Visibility</strong> - Switched to Roboto Mono for readability</li>
+                <li><strong>Enhanced Contrast</strong> - Dark background with bright text and shadows</li>
+                <li><strong>Larger Text Size</strong> - Increased for better visibility</li>
+                <li><strong>Professional Styling</strong> - Monospace consistency</li>
+            </ul>
+
+            <h3>🏆 Country Elimination System</h3>
+            <ul>
+                <li><strong>Losing Countries Removed</strong> - Eliminated from selection grids</li>
+                <li><strong>Persistent Elimination</strong> - Stays removed until stats reset</li>
+                <li><strong>Reset Functionality</strong> - Restore all countries with Reset button</li>
+                <li><strong>Dynamic Grid Updates</strong> - Selection grids auto-update</li>
+            </ul>
+
+            <h3>⚡ Enhanced Animations & Effects</h3>
+            <ul>
+                <li><strong>Multiple Camera Shake Levels</strong> - 4 intensity levels available</li>
+                <li><strong>Mystical Winner Reveal</strong> - Floating sparkle effects</li>
+                <li><strong>Improved Particle Physics</strong> - Better explosion patterns</li>
+                <li><strong>Extended Screen Effects</strong> - Longer duration flashes</li>
+                <li><strong>Full Viewport Coverage</strong> - Effects now span entire screen with zoom support</li>
+            </ul>
+
+            <h3>🛠️ Technical Improvements</h3>
+            <ul>
+                <li><strong>Better Data Management</strong> - Enhanced localStorage with tracking</li>
+                <li><strong>Improved Error Handling</strong> - Robust cleanup and management</li>
+                <li><strong>Performance Optimizations</strong> - Better memory management</li>
+                <li><strong>Code Organization</strong> - Cleaner separation of phases</li>
+            </ul>
+
+            <h3>🎮 User Experience</h3>
+            <ul>
+                <li>Professional appearance like a premium simulator</li>
+                <li>Smooth animations and transitions</li>
+                <li>Responsive design for all screen sizes</li>
+            </ul>
+        </div>
+
+        <div class="add-changelog-guide">
+            <h2>➕ How to Add New Changelogs</h2>
+            
+            <p><strong>Location:</strong> Edit the file <code style="display: inline;">CHANGELOG.md</code> in the project root</p>
+            
+            <p><strong>Format:</strong> Use Markdown format with the following structure:</p>
+            
+            <code>## 🎯 **Version Title**
+
+### 🔧 **Category**
+- **Feature Name** - Description of what was added or fixed
+- **Another Feature** - What it does and how it improves the game</code>
+
+            <p><strong>Emoji Guide for Categories:</strong></p>
+            <ul>
+                <li>🚀 New Features / Major Updates</li>
+                <li>⚔️ Battle System Changes</li>
+                <li>🎨 Visual / UI Changes</li>
+                <li>🐛 Bug Fixes</li>
+                <li>⚡ Performance Improvements</li>
+                <li>🎮 Gameplay Changes</li>
+                <li>🛠️ Technical Changes</li>
+                <li>🏆 Competition / Ranking Changes</li>
+            </ul>
+
+            <p><strong>Steps to Update:</strong></p>
+            <ol style="color: #e6f6ff; margin-left: 20px;">
+                <li>Open <code style="display: inline; background: rgba(0,0,0,0.3); padding: 3px 8px; border-radius: 3px;">CHANGELOG.md</code></li>
+                <li>Add new entry at the TOP with latest version</li>
+                <li>Use the emoji + category format shown above</li>
+                <li>List features with emoji bullet points</li>
+                <li>Save the file</li>
+                <li>The changelogs page will automatically reflect your changes!</li>
+            </ol>
+
+            <p style="margin-top: 20px; color: #ffd700;"><strong>💡 Tip:</strong> Always add new changelogs at the top of the file. Older updates will appear lower on the page.</p>
+        </div>
+
+        <div class="nav-buttons">
+            <button class="nav-btn" onclick="window.location.href='index.html'">⚔️ Battle Arena</button>
+            <button class="nav-btn" onclick="window.location.href='wheel-screen.html'">🎡 Country Wheel</button>
+            <button class="nav-btn" onclick="window.location.href='arrow-screen.html'">➡️ Arrow Spinner</button>
+        </div>
+    </div>
+</body>
+</html>
