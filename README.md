@@ -6,7 +6,7 @@ An animated, web-based battle simulator where countries face off as flag-covered
 
 ## Features
 
-### 🌍 Global Roster, Not Just Asia
+### 🌍 Global Battles
 The game now covers the whole world, grouped into five selectable regions:
 - Americas
 - Europe
