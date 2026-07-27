@@ -1,70 +1,75 @@
-# 🏆 Asian Country Battle Royale 🏆
+# 🏆 Country Battle Royale 🏆
 
-An exciting web-based battle simulation where Asian countries fight as animated country balls with strategic combat mechanics!
+An animated, web-based battle simulator where countries face off as flag-covered "country balls," with a spin-the-wheel country picker, win-percentage combat, persistent stats, and a full tiered access system.
+
+**🎮 Live demo:** [country-battle-royale.netlify.app](https://country-battle-royale.netlify.app)
 
 ## Features
 
-### 🎮 Core Gameplay
-- **Country Selection**: Choose from 25+ Asian countries
-- **Battle System**: Countries fight with win percentage calculations
-- **Win Mechanics**: Each victory adds +3% battle power (max 75%)
-- **Persistent Data**: All stats saved in browser localStorage
+### 🌍 Global Roster, Not Just Asia
+The game now covers the whole world, grouped into five selectable regions:
+- Americas
+- Europe
+- Asia + Australia
+- Africa
+- Worldwide (all continents combined)
 
-### 🎨 Visual Effects
-- **Country Balls**: Each country represented by their flag in circular form
-- **Battle Animations**: Sword clash effects and impact animations
-- **Victory Celebrations**: Winners get special victory animations
-- **Modern UI**: Beautiful gradient backgrounds with glass morphism effects
+### 🎮 Three-Screen Game Flow
+The game is split across three connected screens, with navigation between them:
+- **Country Wheel** – spin a canvas-drawn wheel to pick your first country, with a live "countries remaining" counter
+- **Arrow Spinner** – spin an arrow to lock in your second country (result is also copied to your clipboard as an image)
+- **Battle Arena** – watch the two picks fight it out, see win percentages, and check the leaderboard
 
-### 🤖 AI Commentary
-- **Smart Analysis**: AI generates contextual commentary for each battle
-- **Country Strengths**: Each country has unique characteristics and specialties
-- **Battle Context**: Commentary includes percentages, dice rolls, and strategic insights
+### ⚔️ Battle System
+- **Battle Modes**: Simple or Advanced, selectable from the top-right menu
+- **Adjustable Battle Speed**: Slow / Medium / Fast slider
+- **Win Mechanics**: countries start at 50% win probability; each victory adds win power, capping out over time
+- **Animated Combat**: sword-clash effects, impact animations, and full-screen victory celebrations
+- **AI-Style Commentary**: contextual battle commentary with percentages and strategic flavor text
 
-### 📊 Statistics & Leaderboard
-- **Win/Loss Tracking**: Complete battle history for each country
-- **Live Rankings**: Real-time leaderboard sorted by wins and win rates
-- **Battle Power**: Current percentage shown for each country
-- **Reset Option**: Clear all statistics to start fresh
+### 🏅 Stats, Leaderboard & Country Management
+- Live leaderboard ranked by wins and win rate, with persistent localStorage-based tracking
+- **Country Elimination**: countries that keep losing get eliminated
+- **Revive/Restore**: bring back a previously eliminated country
+- **Remove Country**: manually hide countries you don't want in the rotation (capped at 50 removals in Worldwide mode on non-Ultimate tiers, unlimited on a single continent)
+- **Reset All Stats** option to start fresh
+
+### 🔐 Tiered Access System
+Access is gated behind a key system (validated server-side via a Netlify function), with three tiers:
+- **Free Trial** – Worldwide only, 3 battles per day, walks you through an enforced Wheel → Arrow → Battle sequence
+- **Standard (€4.99)** – full features on a single continent or the whole world
+- **Ultimate (€12.99)** – full features on all continents plus unlimited country removals
+
+Keys are entered directly in-app and validated remotely; multiple Standard keys can be stacked to unlock additional continents.
+
+### 🔊 Sound & Polish
+- Master volume control with a floating sound widget
+- A library of sound effects for different battle moments (explosions, lightning, tornado, tsunami, volcano eruption, victory fanfare, wheel spin, and more)
+- In-app **Changelogs** modal showing recent updates
+- Glass-morphism UI, gradient backgrounds, and Orbitron/Roboto Mono styling throughout
 
 ## How to Play
 
-1. **Select Countries**: Click on any two different countries from the grids
-2. **Start Battle**: Hit the "BATTLE!" button when both countries are selected
-3. **Watch the Fight**: Enjoy the animated sword clash between country balls
-4. **See Results**: AI commentary explains the outcome and strategy
-5. **New Battle**: Start another battle or check the leaderboard
-
-## Battle Mechanics
-
-- **Base Chance**: All countries start with 50% win probability
-- **Win Bonus**: Each victory adds +3% to future battle chances
-- **Maximum Power**: Countries can reach up to 75% win probability
-- **Fair Matchups**: System balances win differences between opponents
-
-## Countries Included
-
-The game features 25 Asian countries including:
-- East Asia: China, Japan, South Korea, North Korea, Mongolia
-- Southeast Asia: Thailand, Vietnam, Philippines, Indonesia, Malaysia, Singapore, Myanmar, Cambodia, Laos
-- South Asia: India, Pakistan, Bangladesh, Sri Lanka, Nepal, Bhutan
-- Central/West Asia: Kazakhstan, Uzbekistan, Afghanistan, Iran, Iraq
-
-Each country has unique strengths and specialties that influence the AI commentary!
+1. **Spin the Country Wheel** to select your first fighter
+2. **Spin the Arrow** to lock in your second fighter
+3. **Hit Battle** in the Arena and watch the animated fight unfold
+4. **Read the commentary** explaining the outcome
+5. **Check the leaderboard**, then start another battle
 
 ## Technical Details
 
-- **Pure Web Technologies**: HTML5, CSS3, JavaScript (no frameworks required)
-- **Local Storage**: All data persists between browser sessions
-- **Responsive Design**: Works on desktop and mobile devices
-- **Modern Animations**: CSS animations and transitions for smooth effects
+- **Pure Web Technologies**: HTML5, CSS3, and vanilla JavaScript (no frontend framework)
+- **Netlify Functions**: serverless backend used to validate access keys
+- **Local Storage**: battle history, stats, removed/eliminated countries, and access tier all persist between sessions
+- **Responsive Canvas Graphics**: the wheel and arrow spinners are drawn and animated on `<canvas>`
+- **Deployed on Netlify**: [country-battle-royale.netlify.app](https://country-battle-royale.netlify.app)
 
-## Setup
+## Setup (local)
 
-1. Download all files to a folder
-2. Open `index.html` in any modern web browser
-3. Start battling immediately - no installation required!
+1. Clone or download the repository
+2. Open `wheel-screen.html` (or `index.html`) in a modern browser
+3. For the access-key flow to work locally, you'll need the Netlify Functions running (`netlify dev`) since key validation happens server-side
 
 ---
 
-*Created as an Asian adaptation of the State Battle Royale concept with enhanced visual effects and AI commentary.*
+*A country-vs-country battle simulator with wheel-based selection, tiered access, and persistent stats.*
