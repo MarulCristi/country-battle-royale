@@ -196,7 +196,7 @@
 
                 <div class="battle-result" id="battle-result" style="display: none;">
                     <div class="winner-announcement" id="winner-announcement"></div>
-                    <button class="new-battle-btn" id="new-battle-btn">🔄 New Battle</button>
+                    <button class="new-battle-btn" id="new-battle-btn">See on Map</button>
                 </div>
                 
                 <div class="commentary" id="commentary">
@@ -205,7 +205,7 @@
             </div>
 
             <!-- Leaderboard -->
-                <div class="leaderboard">
+                <div class="leaderboard" hidden>
                 <h3>🏅 Country Rankings</h3>
                 <div class="leaderboard-list" id="leaderboard"></div>
                 <button class="reset-btn" id="reset-btn">🔄 Reset All Stats</button>
@@ -226,11 +226,9 @@
     <div class="screen-switch">
         <button class="switch-btn" onclick="window.location.href='wheel-screen.html'">← Country Wheel</button>
         <button class="switch-btn" onclick="window.location.href='arrow-screen.html'">← Arrow Spinner</button>
+        <button class="switch-btn" onclick="window.location.href='map-screen.html'">← Attack Map</button>
         <button class="switch-btn active" disabled>Battle Arena</button>
     </div>
-    <!-- Spacer to ensure leaderboard buttons sit above navigation pill -->
-    <div style="height:40px"></div>
-
     <!-- Global Sound Control -->
     <div class="sound-control-floating" id="sound-control" style="display:none;">
         <span>🔊</span>
@@ -370,7 +368,7 @@
                 `;
                 const battlesUsed = parseInt(localStorage.getItem('countryBattleRoyale_trialBattles') || '0', 10);
                 const battlesRemaining = 3 - battlesUsed;
-                trialInfo.innerHTML = `Trial Mode | Step 3: Battle | ${battlesRemaining}/3 Battles Remaining`;
+                trialInfo.innerHTML = `Trial Mode | Step 4: Battle | ${battlesRemaining}/3 Battles Remaining`;
                 document.body.appendChild(trialInfo);
                 
                 // Auto-load the countries from trial storage

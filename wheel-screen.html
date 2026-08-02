@@ -145,6 +145,9 @@
         .changelog-item:hover{background:rgba(20,40,65,0.8);border-left-color:#ffd700;}
         .changelog-item strong{color:#3498db;display:block;margin-bottom:5px;}
         .changelog-item p{color:#e6f6ff;font-size:0.9rem;margin:0;}
+        .changelogs-btn,.changelogs-modal{display:none!important;}
+        .wheel-mute-btn{position:fixed;right:18px;bottom:76px;z-index:6100;padding:9px 13px;border:1px solid rgba(255,215,0,.55);border-radius:10px;color:#ffeaa7;background:rgba(4,25,42,.9);font:800 .64rem 'Orbitron',sans-serif;cursor:pointer;}
+        .wheel-mute-btn[aria-pressed="true"]{color:#fff;background:rgba(170,48,48,.9);border-color:#ff8f80;}
 
         .continent-selector select:focus{border-color:#ffd700;box-shadow:0 0 8px rgba(255,215,0,0.4);}
         .continent-selector select option.locked{color:#e74c3c;font-style:italic;background:rgba(231,76,60,0.1);}
@@ -190,33 +193,25 @@
         </div>
     </div>
 
-    <!-- Changelogs Modal -->
-    <div id="changelogsModal" class="changelogs-modal">
-        <div class="changelogs-modal-content">
-            <button class="changelogs-close" onclick="document.getElementById('changelogsModal').style.display='none';">×</button>
-            <h2>Latest Updates - May 17</h2>
-            <div class="changelogs-list">
-                <div class="changelog-item">
-                    <strong>⚔️ New Battling Attack Logic</strong>
-                    <p>Attacks no longer repeat, and there's 10 in total per country. More to add in the future</p>
-                </div>
-                <div class="changelog-item">
-                    <strong>💰 Free Trial</strong>
-                    <p>Enforced sequence where you can play 3 battles per day for free</p>
-                </div>
-                <div class="changelog-item">
-                    <strong>🏆 Country Elimination</strong>
-                    <p>Losing countries removed, persistent tracking, reset functionality</p>
-                </div>
+    <button class="credits-trigger" type="button" aria-label="Show creator credits" onclick="document.getElementById('creator-credits-modal').hidden=false">✍️</button>
+    <div class="credits-modal" id="creator-credits-modal" hidden onclick="if(event.target===this)this.hidden=true">
+        <section class="credits-card" role="dialog" aria-modal="true" aria-labelledby="creator-credits-title">
+            <button class="credits-close" type="button" aria-label="Close credits" onclick="document.getElementById('creator-credits-modal').hidden=true">&times;</button>
+            <h2 id="creator-credits-title">CristiGeography</h2>
+            <p>Creator and contact information</p>
+            <div class="credits-links">
+                <a href="https://www.youtube.com/@CristiGeography" target="_blank" rel="noopener">YouTube · CristiGeography</a>
+                <a href="mailto:cristi123business@gmail.com">Email · cristi123business@gmail.com</a>
+                <a href="https://discord.gg/cristi" target="_blank" rel="noopener">Discord · discord.gg/cristi</a>
             </div>
-        </div>
+        </section>
     </div>
-
-    <button id="changelogsBtn" class="changelogs-btn" onclick="document.getElementById('changelogsModal').style.display='flex';">📋</button>
+    <button id="wheel-mute-btn" class="wheel-mute-btn" type="button" aria-pressed="false">Mute Wheel</button>
 
     <div class="screen-switch">
         <button class="switch-btn active" disabled>Country Wheel</button>
         <button class="switch-btn" onclick="window.location.href='arrow-screen.html'">Arrow Spinner →</button>
+        <button class="switch-btn" onclick="window.location.href='map-screen.html'">Attack Map →</button>
         <button class="switch-btn" onclick="window.location.href='index.html'">Battle Arena →</button>
     </div>
 
@@ -814,13 +809,15 @@ async function initWheelAccessKeySystem() {
     // Unified wheel spin sound system tied to global master volume (battleMasterVolume)
     const WHEEL_SOUND_FILE = 'Lucky wheel spin sound effect.mp3';
     let wheelAudioCtx=null,wheelBuffer=null,wheelGainNode=null, masterVolume=0.9;
+    let wheelMuted=localStorage.getItem('countryBattleRoyale_wheelMuted')==='true';
     // migrate old wheelVolume key if present
     (function migrate(){const old=localStorage.getItem('wheelVolume');if(old && !localStorage.getItem('battleMasterVolume')){localStorage.setItem('battleMasterVolume',old);} })();
     function loadMasterVolume(){const stored=localStorage.getItem('battleMasterVolume');if(stored!==null){const v=parseFloat(stored); if(!isNaN(v)) masterVolume=v;}}
-    function initWheelAudio(){if(wheelAudioCtx) return;loadMasterVolume();wheelAudioCtx=new (window.AudioContext||window.webkitAudioContext)();wheelGainNode=wheelAudioCtx.createGain();wheelGainNode.gain.value=masterVolume;wheelGainNode.connect(wheelAudioCtx.destination);fetch(WHEEL_SOUND_FILE).then(r=>r.arrayBuffer()).then(ab=>wheelAudioCtx.decodeAudioData(ab)).then(buf=>{wheelBuffer=buf;}).catch(()=>{});}    
-    function playWheelSound(durationMs){if(!wheelAudioCtx||!wheelBuffer) return;const src=wheelAudioCtx.createBufferSource();src.buffer=wheelBuffer;src.connect(wheelGainNode);const now=wheelAudioCtx.currentTime;const natural=wheelBuffer.duration;const targetSec=durationMs/1000;src.playbackRate.value=Math.max(0.4,Math.min(2.2,natural/targetSec));src.start(now);src.stop(now+targetSec+0.2);} 
-    function setupUnifiedVolumeUI(){const wrap=document.getElementById('sound-control');const slider=document.getElementById('master-volume');const label=document.getElementById('vol-value');if(!wrap||!slider||!label)return;loadMasterVolume();wrap.style.display='flex';slider.value=Math.round(masterVolume*100);label.textContent=slider.value+'%';slider.addEventListener('input',()=>{const v=parseInt(slider.value,10);masterVolume=Math.min(Math.max(v,0),100)/100;label.textContent=v+'%';localStorage.setItem('battleMasterVolume',masterVolume.toString());if(wheelGainNode) wheelGainNode.gain.value=masterVolume;});}
-    document.addEventListener('DOMContentLoaded',()=>{setupUnifiedVolumeUI();['click','keydown','touchstart'].forEach(evt=>{window.addEventListener(evt,function handler(){initWheelAudio();if(wheelAudioCtx&&wheelAudioCtx.state==='suspended') wheelAudioCtx.resume();window.removeEventListener(evt,handler,true);},true);});initWheelAudio();});
+    function applyWheelMute(){if(wheelGainNode) wheelGainNode.gain.value=wheelMuted?0:masterVolume;const button=document.getElementById('wheel-mute-btn');if(button){button.setAttribute('aria-pressed',String(wheelMuted));button.textContent=wheelMuted?'Unmute Wheel':'Mute Wheel';}}
+    function initWheelAudio(){if(wheelAudioCtx) return;loadMasterVolume();wheelAudioCtx=new (window.AudioContext||window.webkitAudioContext)();wheelGainNode=wheelAudioCtx.createGain();wheelGainNode.gain.value=wheelMuted?0:masterVolume;wheelGainNode.connect(wheelAudioCtx.destination);fetch(WHEEL_SOUND_FILE).then(r=>r.arrayBuffer()).then(ab=>wheelAudioCtx.decodeAudioData(ab)).then(buf=>{wheelBuffer=buf;}).catch(()=>{});}
+    function playWheelSound(durationMs){if(wheelMuted||!wheelAudioCtx||!wheelBuffer) return;const src=wheelAudioCtx.createBufferSource();src.buffer=wheelBuffer;src.connect(wheelGainNode);const now=wheelAudioCtx.currentTime;const natural=wheelBuffer.duration;const targetSec=durationMs/1000;src.playbackRate.value=Math.max(0.4,Math.min(2.2,natural/targetSec));src.start(now);src.stop(now+targetSec+0.2);}
+    function setupUnifiedVolumeUI(){const wrap=document.getElementById('sound-control');const slider=document.getElementById('master-volume');const label=document.getElementById('vol-value');if(!wrap||!slider||!label)return;loadMasterVolume();wrap.style.display='flex';slider.value=Math.round(masterVolume*100);label.textContent=slider.value+'%';slider.addEventListener('input',()=>{const v=parseInt(slider.value,10);masterVolume=Math.min(Math.max(v,0),100)/100;label.textContent=v+'%';localStorage.setItem('battleMasterVolume',masterVolume.toString());applyWheelMute();});}
+    document.addEventListener('DOMContentLoaded',()=>{setupUnifiedVolumeUI();applyWheelMute();const muteButton=document.getElementById('wheel-mute-btn');if(muteButton)muteButton.addEventListener('click',()=>{wheelMuted=!wheelMuted;localStorage.setItem('countryBattleRoyale_wheelMuted',String(wheelMuted));applyWheelMute();});['click','keydown','touchstart'].forEach(evt=>{window.addEventListener(evt,function handler(){initWheelAudio();if(wheelAudioCtx&&wheelAudioCtx.state==='suspended') wheelAudioCtx.resume();window.removeEventListener(evt,handler,true);},true);});initWheelAudio();});
     
     // ========== WHEEL INITIALIZATION (only if access granted) ==========
     if (hasAccess) {
@@ -913,7 +910,7 @@ function resizeForViewport(){
     function drawWheel(){ctx.clearRect(0,0,canvas.width,canvas.height);if(!activeCountries.length){ctx.fillStyle='#fff';ctx.font='20px Orbitron';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('No Active Countries',radius,radius);return;}if(staticDirty||!staticWheelCanvas) buildStaticWheel();ctx.save();ctx.translate(radius,radius);ctx.rotate(currentRotation);ctx.drawImage(staticWheelCanvas,-radius,-radius);ctx.restore();}
     function easeOutQuint(t){ return 1 - Math.pow(1 - t, 5); }
     function spinWheel(){if(spinning||!activeCountries.length)return;spinning=true;document.getElementById('wheelResult').textContent='Spinning...';palette=buildPalette(activeCountries.length||1);staticDirty=true;buildStaticWheel();const fullRot=Math.floor(Math.random()*5)+8;const slice=Math.PI*2/activeCountries.length;const index=Math.floor(Math.random()*activeCountries.length);const indicator_angle=Math.PI*1.5;let desired_rotation=(indicator_angle-(index*slice+slice/2))%(Math.PI*2);desired_rotation=(desired_rotation+Math.PI*2)%(Math.PI*2);const total_spin=fullRot*Math.PI*2+((desired_rotation-currentRotation+Math.PI*2)%(Math.PI*2));const target=currentRotation+total_spin;const dur=4800+Math.random()*800;playWheelSound(dur);const start=performance.now();const startRot=currentRotation;function anim(ts){const prog=Math.min((ts-start)/dur,1);const eased=easeOutQuint(prog);currentRotation=startRot+(target-startRot)*eased;drawWheel();if(prog<1){requestAnimationFrame(anim);}else{currentRotation=target%(Math.PI*2);finalizeSelection();spinning=false;}}requestAnimationFrame(anim);} 
-    function finalizeSelection(){if(!activeCountries.length)return;const slice=Math.PI*2/activeCountries.length;const normalized=(Math.PI*1.5-currentRotation+Math.PI*2)%(Math.PI*2);const index=Math.floor(normalized/slice)%activeCountries.length;const chosen=activeCountries[index];localStorage.setItem('wheelSelectedCountry',chosen);const resultBox=document.getElementById('wheelResult');resultBox.textContent='Chosen: '+chosen;const flag=continentCountries[chosen]?.flag;const flagPrev=document.getElementById('flagPreview');if(flag){flagPrev.style.backgroundImage=`url(${flag})`;flagPrev.style.backgroundSize='110% 110%';flagPrev.style.backgroundPosition='center';flagPrev.style.display='block';}
+    function finalizeSelection(){if(!activeCountries.length)return;const slice=Math.PI*2/activeCountries.length;const normalized=(Math.PI*1.5-currentRotation+Math.PI*2)%(Math.PI*2);const index=Math.floor(normalized/slice)%activeCountries.length;const chosen=activeCountries[index];localStorage.setItem('wheelSelectedCountry',chosen);localStorage.removeItem('countryBattleRoyale_mapSelection');localStorage.removeItem('countryBattleRoyale_attackBearing');localStorage.removeItem('countryBattleRoyale_arrowPng');localStorage.removeItem('countryBattleRoyale_attackReady');const resultBox=document.getElementById('wheelResult');resultBox.textContent='Chosen: '+chosen;const flag=continentCountries[chosen]?.flag;const flagPrev=document.getElementById('flagPreview');if(flag){flagPrev.style.backgroundImage=`url(${flag})`;flagPrev.style.backgroundSize='110% 110%';flagPrev.style.backgroundPosition='center';flagPrev.style.display='block';}
     // Trial mode: store country and enforce sequence
     if (isTrialMode()) {
         localStorage.setItem('countryBattleRoyale_trialCountry1', chosen);

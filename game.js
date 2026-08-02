@@ -83,7 +83,7 @@ const TRIAL_COUNTRY1_STORAGE = 'countryBattleRoyale_trialCountry1';
 const TRIAL_COUNTRY2_STORAGE = 'countryBattleRoyale_trialCountry2';
 
 function setTrialSequenceStep(step) {
-    // step: 'wheel', 'arrow', 'battle', or 'complete'
+    // step: 'wheel', 'arrow', 'map', 'battle', or 'complete'
     localStorage.setItem(TRIAL_SEQUENCE_STORAGE, step);
 }
 
@@ -653,12 +653,27 @@ let continentData = null;
 document.addEventListener('DOMContentLoaded', function() {
     initializeCountryData();
     continentData = getCurrentContinentData();
+    let mapPreselection = null;
+    try {
+        const storedMapSelection = JSON.parse(localStorage.getItem('countryBattleRoyale_mapSelection') || 'null');
+        const attackerActive = storedMapSelection && continentCountries[storedMapSelection.attacker] && !continentData.countries[storedMapSelection.attacker]?.eliminated;
+        const defenderActive = storedMapSelection && continentCountries[storedMapSelection.defender] && !continentData.countries[storedMapSelection.defender]?.eliminated;
+        if (storedMapSelection && storedMapSelection.continent === currentContinent && attackerActive && defenderActive && storedMapSelection.attacker !== storedMapSelection.defender) {
+            mapPreselection = storedMapSelection;
+        }
+    } catch (error) {
+        console.warn('Could not load the map battle selection.', error);
+    }
     // Preselect country1 from wheel if present
     // Only preselect from wheel if not a reload-cleared state
     let pre = localStorage.getItem('wheelSelectedCountry');
     try { const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]; const reloaded = nav ? nav.type==='reload' : (performance.navigation && performance.navigation.TYPE_RELOAD); if(reloaded){ pre=null; } } catch(e) {}
     if(pre && continentCountries[pre] && (!continentData.countries[pre] || !continentData.countries[pre].eliminated)){
         selectedCountries.country1 = pre; // assign early
+    }
+    if (mapPreselection) {
+        selectedCountries.country1 = mapPreselection.attacker;
+        selectedCountries.country2 = mapPreselection.defender;
     }
     renderCountryGrids();
     renderLeaderboard();
@@ -673,6 +688,21 @@ document.addEventListener('DOMContentLoaded', function() {
             if(header1 && header1.tagName === 'H3'){ header1.textContent = 'First Country'; }
             // Mark ball display
         } catch(e) {}
+    }
+    if (mapPreselection && selectedCountries.country2) {
+        try {
+            updateSelectedCountryDisplay(selectedCountries.country2, 2);
+            const grid2 = document.getElementById('country-grid-2');
+            const search2 = document.getElementById('search-country-2');
+            if (grid2) grid2.style.display = 'none';
+            if (search2) search2.style.display = 'none';
+            const countryHeaders = document.querySelectorAll('.country-selector h3');
+            if (countryHeaders[0]) countryHeaders[0].textContent = 'Map Attacker';
+            if (countryHeaders[1]) countryHeaders[1].textContent = 'Map Defender';
+            updateBattleButton();
+        } catch (error) {
+            console.warn('Could not display the map battle selection.', error);
+        }
     }
     // Load saved battle speed
     const savedSpeed = localStorage.getItem('battleSpeedSetting');
@@ -693,7 +723,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // Setup event listeners
 function setupEventListeners() {
     document.getElementById('battle-btn').addEventListener('click', startBattle);
-    document.getElementById('new-battle-btn').addEventListener('click', newBattle);
+    document.getElementById('new-battle-btn').addEventListener('click', seeBattleOnMap);
     document.getElementById('reset-btn').addEventListener('click', resetAllStats);
     const resetCountryBtn = document.getElementById('reset-country-stats-btn');
     if (resetCountryBtn) resetCountryBtn.addEventListener('click', resetCountryStats);
@@ -1699,17 +1729,43 @@ function updateBattleResults(winner, loser) {
     continentData.countries[loser].losses = (continentData.countries[loser].losses || 0) + 1;
     continentData.countries[loser].battlesPlayed = (continentData.countries[loser].battlesPlayed || 0) + 1;
     continentData.countries[loser].lastBattle = new Date().toISOString();
+    // The loser's whole polygon is redistributed: the winner receives the chosen
+    // percentage and neighbouring countries receive the remainder.
+    continentData.countries[loser].eliminated = true;
+    continentData.eliminatedCountries = Array.isArray(continentData.eliminatedCountries)
+        ? continentData.eliminatedCountries.filter(name => name !== loser)
+        : [];
+    continentData.eliminatedCountries.push(loser);
 
     continentData.totalBattles = (continentData.totalBattles || 0) + 1;
 
-    // Eliminate loser if not already
-    if (!continentData.countries[loser].eliminated) {
-        continentData.countries[loser].eliminated = true;
-        continentData.eliminatedCountries = continentData.eliminatedCountries || [];
-        continentData.eliminatedCountries.push(loser);
-    }
+    // Territory ownership is resolved on the map after the user reviews the result.
+    const territorySetting = localStorage.getItem('countryBattleRoyale_territoryAttackSetting') || '100';
+    const actualPercentage = territorySetting === 'random'
+        ? Math.floor(Math.random() * 100) + 1
+        : Math.max(1, Math.min(100, parseInt(territorySetting, 10) || 100));
+    localStorage.setItem('countryBattleRoyale_pendingTerritoryBattle', JSON.stringify({
+        id: `territory-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+        continent: currentContinent,
+        winner,
+        loser,
+        setting: territorySetting,
+        percentage: actualPercentage,
+        seed: Date.now() ^ winner.length ^ (loser.length << 8),
+        createdAt: new Date().toISOString()
+    }));
 
     if (typeof saveBattleData === 'function') saveBattleData();
+}
+
+function seeBattleOnMap() {
+    if (!localStorage.getItem('countryBattleRoyale_pendingTerritoryBattle')) {
+        newBattle();
+        return;
+    }
+    localStorage.setItem('countryBattleRoyale_mapMode', 'resolution');
+    if (isTrialMode()) setTrialSequenceStep('territory');
+    window.location.href = 'map-screen.html';
 }
 
 // Show battle results
@@ -1901,7 +1957,7 @@ function newBattle() {
 // Render leaderboard
 function renderLeaderboard() {
     const leaderboard = document.getElementById('leaderboard');
-    if (!leaderboard || !continentData || !continentData.countries) return;
+    if (!leaderboard || leaderboard.closest('[hidden]') || !continentData || !continentData.countries) return;
     const restoreBtn = document.getElementById('restore-btn');
     const eliminatedList = Object.entries(continentData.countries).filter(([_, d]) => d.eliminated);
     if (restoreBtn) restoreBtn.style.display = eliminatedList.length ? 'block':'none';
@@ -1952,6 +2008,10 @@ function resetAllStats() {
     continentData.eliminatedCountries = [];
     // Also clear removed countries in the wheel
     localStorage.removeItem('countryBattleRoyale_removedCountries');
+    localStorage.removeItem('countryBattleRoyale_territoryEvents');
+    localStorage.removeItem('countryBattleRoyale_pendingTerritoryBattle');
+    localStorage.removeItem('countryBattleRoyale_mapMode');
+    localStorage.removeItem('countryBattleRoyale_lastCountedTerritoryEvent');
     if (typeof saveBattleData === 'function') saveBattleData();
     renderCountryGrids();
     renderLeaderboard();

@@ -1,4 +1,4 @@
-export async function handler(event, context) {
+async function handler(event, context) {
     // Only allow POST requests for security
     if (event.httpMethod !== 'POST') {
         return {
@@ -115,3 +115,5 @@ export async function handler(event, context) {
         }),
     };
 }
+
+exports.handler = handler;

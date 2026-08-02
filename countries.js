@@ -297,7 +297,7 @@ const worldCountries = {
 
     // EUROPE
     "United Kingdom": {
-        continent: ["europe","asia_australia"],
+        continent: "europe",
         flag: "https://flagcdn.com/w160/gb.png",
         capital: "London",
         strengths: ["colonization experience", "tea obsession", "queue culture", "royal family drama", "brexit confusion", "football hooliganism", "weather complaints", "empire nostalgia", "sarcasm mastery"],
@@ -305,7 +305,7 @@ const worldCountries = {
         attacks: ["☕ Tea Dependency", "👑 Royal Drama Wave", "⚽ Hooligan Stampede", "🌧️ Perpetual Drizzle", "🗺️ Empire Nostalgia", "🚪 Brexit Confusion", "📰 Tabloid Scandal", "🎩 Passive Aggression", "🚇 Tube Delay", "🍺 Pub Fight", "🥧 Pie Missile", "📻 BBC Propaganda"]
     },
     "France": {
-        continent: ["europe","asia_australia"],
+        continent: "europe",
         flag: "https://flagcdn.com/w160/fr.png",
         capital: "Paris",
         strengths: ["revolution tradition", "wine expertise", "cheese variety", "fashion dominance", "surrender memes", "baguette weapons", "nuclear power", "arrogance levels", "protest culture"],
@@ -577,7 +577,7 @@ const worldCountries = {
 
 // ASIA (Additional)
 "Myanmar": {
-    continent: ["europe","asia_australia"],
+    continent: ["asia_australia"],
   flag: "https://flagcdn.com/w160/mm.png",
   capital: "Naypyidaw",
   strengths: ["golden pagodas", "military coups", "thanaka makeup", "rohingya crisis", "jade mining", "teak forests", "isolation experience", "longyi fashion"],
@@ -1290,7 +1290,7 @@ const worldCountries = {
 
 // ASIA (Additional Missing Countries)
 "Turkmenistan": {
-    continent: ["europe","asia_australia"],
+    continent: ["asia_australia"],
     flag: "https://flagcdn.com/w160/tm.png",
     capital: "Ashgabat",
     strengths: ["marble city obsession", "dictator personality cult", "gas reserves massive", "desert emptiness", "horse worship", "door to hell fire pit"],

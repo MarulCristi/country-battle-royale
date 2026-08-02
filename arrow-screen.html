@@ -16,6 +16,7 @@ canvas {border:2px solid rgba(255,215,0,0.4);background:rgba(0,0,0,0.25);backdro
 #chosen-flag{position:absolute;top:-130px;left:50%;transform:translateX(-50%);width:160px;height:110px;border:4px solid #ffd700;border-radius:18px;background:#000 center/contain no-repeat;box-shadow:0 0 22px rgba(255,215,0,0.65);display:none;}
 .footer-hint{margin-top:18px;font-size:.7rem;opacity:.68;letter-spacing:.5px;text-transform:uppercase;font-family:'Orbitron',sans-serif;}
 .screen-switch{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);} /* override */
+.footer-hint,.changelogs-btn,.changelogs-modal{display:none!important;}
 
 /* Changelogs Button & Modal */
 .changelogs-btn{position:fixed;bottom:20px;left:20px;z-index:100;width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#ffd700,#ff9800);border:2px solid rgba(255,255,255,0.8);font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(255,215,0,0.6);transition:all 0.3s ease;display:flex;align-items:center;justify-content:center;}
@@ -38,41 +39,27 @@ canvas {border:2px solid rgba(255,215,0,0.4);background:rgba(0,0,0,0.25);backdro
     <div id="chosen-flag"></div>
     <!-- Made width and height equal so the container is a perfect circle -->
     <canvas id="spinner" width="360" height="360"></canvas>
-    <button id="spinBtn">🎯 Spin the Arrow</button>
-    <div class="footer-hint">Result copied to clipboard after spin</div>
+    <button id="spinBtn">Spin the Arrow</button>
 </div>
 
-<!-- Changelogs Modal -->
-<div id="changelogsModal" class="changelogs-modal">
-    <div class="changelogs-modal-content">
-        <button class="changelogs-close" onclick="document.getElementById('changelogsModal').style.display='none';">×</button>
-        <h2>📋 Latest Updates</h2>
-        <div class="changelogs-list">
-            <div class="changelog-item">
-                <strong>⚔️ Enhanced Battle System</strong>
-                <p>Fixed particle effects, extended battles, improved attack detection</p>
-            </div>
-            <div class="changelog-item">
-                <strong>🎨 Visual Overhaul</strong>
-                <p>New color scheme, map backgrounds, glass morphism effects</p>
-            </div>
-            <div class="changelog-item">
-                <strong>🏆 Country Elimination</strong>
-                <p>Losing countries removed, persistent tracking, reset functionality</p>
-            </div>
-            <div class="changelog-item">
-                <strong>⚡ Full-Screen Effects</strong>
-                <p>Effects now cover entire viewport with proper zoom support</p>
-            </div>
+<button class="credits-trigger" type="button" aria-label="Show creator credits" onclick="document.getElementById('creator-credits-modal').hidden=false">✍️</button>
+<div class="credits-modal" id="creator-credits-modal" hidden onclick="if(event.target===this)this.hidden=true">
+    <section class="credits-card" role="dialog" aria-modal="true" aria-labelledby="creator-credits-title">
+        <button class="credits-close" type="button" aria-label="Close credits" onclick="document.getElementById('creator-credits-modal').hidden=true">&times;</button>
+        <h2 id="creator-credits-title">CristiGeography</h2>
+        <p>Creator and contact information</p>
+        <div class="credits-links">
+            <a href="https://www.youtube.com/@CristiGeography" target="_blank" rel="noopener">YouTube · CristiGeography</a>
+            <a href="mailto:cristi123business@gmail.com">Email · cristi123business@gmail.com</a>
+            <a href="https://discord.gg/cristi" target="_blank" rel="noopener">Discord · discord.gg/cristi</a>
         </div>
-    </div>
+    </section>
 </div>
-
-<button id="changelogsBtn" class="changelogs-btn" onclick="document.getElementById('changelogsModal').style.display='flex';">📋</button>
 
 <div class="screen-switch">
     <button class="switch-btn" onclick="window.location.href='wheel-screen.html'">← Country Wheel</button>
     <button class="switch-btn active" disabled>Arrow Spinner</button>
+    <button class="switch-btn" onclick="window.location.href='map-screen.html'">Attack Map →</button>
     <button class="switch-btn" onclick="window.location.href='index.html'">Battle Arena →</button>
 </div>
 <div class="sound-control-floating" id="sound-control" style="display:none;">
@@ -303,22 +290,16 @@ function copyArrowToClipboard(){
     }catch(e){ /* swallow */ }
 }
 function spin(){if(spinning)return;spinning=true;const fullRotations=Math.floor(Math.random()*3)+4;const extraAngle=Math.random()*Math.PI*2;const targetAngle=fullRotations*Math.PI*2+extraAngle;const duration=2600+Math.random()*900;const startTime=performance.now();const startAngle=angle;function animate(time){const elapsed=time-startTime;const progress=Math.min(elapsed/duration,1);const eased=1-Math.pow(1-progress,3);angle=startAngle+eased*targetAngle;drawArrow();if(progress<1){animationFrameId=requestAnimationFrame(animate);}else{spinning=false;copyArrowToClipboard();
-    // Trial mode: store second country and redirect to battle
-    if (isTrialMode()) {
-        // The arrow result doesn't select a specific country, so we'll pick a random one
-        const currentContinent = getCurrentContinent();
-        const continentCountries = getCountriesByContinent(currentContinent);
-        const activeCountries = Object.keys(continentCountries);
-        const country1 = localStorage.getItem('countryBattleRoyale_trialCountry1');
-        // Filter out country1 to avoid same battle
-        const availableCountries = activeCountries.filter(c => c !== country1);
-        const randomCountry = availableCountries[Math.floor(Math.random() * availableCountries.length)];
-        localStorage.setItem('countryBattleRoyale_trialCountry2', randomCountry);
-        setTrialSequenceStep('battle');
-        setTimeout(() => {
-            window.location.href = 'index.html';
-        }, 2000);
-    }
+    // Persist the exact rendered arrow as a PNG and its clockwise bearing from north.
+    // The map uses the numeric bearing for geographic hit detection and the PNG for display.
+    const normalizedBearing = ((angle * 180 / Math.PI) % 360 + 360) % 360;
+    localStorage.setItem('countryBattleRoyale_attackBearing', normalizedBearing.toString());
+    localStorage.setItem('countryBattleRoyale_attackReady', 'true');
+    try { localStorage.setItem('countryBattleRoyale_arrowPng', canvas.toDataURL('image/png')); } catch(e) {}
+    if (isTrialMode()) setTrialSequenceStep('map');
+    const spinButton = document.getElementById('spinBtn');
+    if (spinButton) { spinButton.disabled = true; spinButton.textContent = 'Opening Attack Map…'; }
+    setTimeout(() => { window.location.href = 'map-screen.html'; }, 900);
 }}animationFrameId=requestAnimationFrame(animate);}showFlag();drawArrow();document.getElementById('spinBtn').addEventListener('click',spin);
 </script>
 </body>
