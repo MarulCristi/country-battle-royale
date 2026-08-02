@@ -221,6 +221,7 @@
         territoryLayer = L.layerGroup().addTo(map);
         attackLayer = L.layerGroup().addTo(map);
         attackRenderer = L.svg({ pane: 'attackPane' });
+        if (isTrialMode()) document.querySelector('.screen-switch').hidden = true;
         initTerritoryControl();
         initRankingsPanel();
         initMapAdminControls();
@@ -1457,6 +1458,7 @@
         document.getElementById('attack-summary').hidden = true;
         renderTerritoryShares(event);
         settleTerritoryReview(event);
+        if (isTrialMode()) document.getElementById('trial-wheel-return').hidden = false;
         focusCountry(event.loser, 5.5, false, true);
     }
 

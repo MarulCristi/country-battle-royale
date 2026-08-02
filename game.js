@@ -24,10 +24,10 @@ const ACCESS_TIERS = {
     TRIAL: {
         name: 'Trial Mode',
         price: 'Free',
-        features: ['World only', '3 battles per day', 'Enforced sequence'],
+        features: ['World only', '5 battles per day', 'Enforced sequence'],
         continents: ['all'],
         maxRemovals: 0,
-        maxBattlesPerDay: 3
+        maxBattlesPerDay: 5
     }
 };
 
@@ -390,7 +390,7 @@ async function initAccessKeySystem() {
             // Handle Trial tier
             if (tier === 'TRIAL') {
                 enableTrialMode();
-                showNotification('✅ Trial Mode activated! You have 3 battles per day. Starting with Country Wheel...', 'success');
+                showNotification('✅ Trial Mode activated! You have 5 battles per day. Starting with Country Wheel...', 'success');
                 hideAccessModal();
                 
                 // Redirect to wheel-screen for trial users (enforced sequence)

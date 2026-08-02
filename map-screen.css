@@ -517,6 +517,27 @@ body::before {
 }
 
 .screen-switch { z-index: 1100; max-width: calc(100vw - 20px); }
+.screen-switch[hidden] { display: none !important; }
+
+.trial-wheel-return {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 1120;
+    min-width: 170px;
+    padding: 14px 25px;
+    transform: translateX(-50%);
+    border: 2px solid rgba(255, 224, 112, 0.9);
+    border-radius: 14px;
+    color: #17200a;
+    background: linear-gradient(135deg, #ffe164, #ff9f19);
+    box-shadow: 0 11px 30px rgba(0,0,0,0.36), 0 0 20px rgba(255,213,74,0.25);
+    font: 900 0.82rem 'Orbitron', sans-serif;
+    cursor: pointer;
+}
+
+.trial-wheel-return[hidden] { display: none; }
+.trial-wheel-return:hover { transform: translateX(-50%) translateY(-2px); }
 
 @media (max-width: 760px) {
     .map-shell { padding: 0; }

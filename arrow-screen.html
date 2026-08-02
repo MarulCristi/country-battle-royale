@@ -121,8 +121,8 @@ if (isTrialMode()) {
         text-align: center;
     `;
     const battlesUsed = parseInt(localStorage.getItem('countryBattleRoyale_trialBattles') || '0', 10);
-    const battlesRemaining = 3 - battlesUsed;
-    trialInfo.innerHTML = `Trial Mode | Step 2: Arrow Spinner | ${battlesRemaining}/3 Battles Remaining`;
+    const battlesRemaining = 5 - battlesUsed;
+    trialInfo.innerHTML = `Trial Mode | Step 2: Arrow Spinner | ${battlesRemaining}/5 Battles Remaining`;
     document.body.appendChild(trialInfo);
 }
 

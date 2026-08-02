@@ -22,7 +22,7 @@
                     <div class="tier-price">Free</div>
                     <ul class="tier-features">
                         <li>✅ Whole World only</li>
-                        <li>✅ 3 battles per day</li>
+                        <li>✅ 5 battles per day</li>
                         <li>✅ Progress saved</li>
                         <li>⚠️ Enforced sequence</li>
                     </ul>
@@ -254,7 +254,7 @@
         
         function hasTrialBattlesRemainingLocal() {
             const used = parseInt(localStorage.getItem('countryBattleRoyale_trialBattles') || '0', 10);
-            return used < 3;
+            return used < 5;
         }
         
         function showTrialLimitMessage() {
@@ -288,10 +288,10 @@
                     🚫 Daily Limit Reached
                 </h2>
                 <p style="color: #e6f6ff; font-size: 1.1rem; margin-bottom: 25px;">
-                    You've used all 3 trial battles for today!
+                    You've used all 5 trial battles for today!
                 </p>
                 <p style="color: #b0d4f1; font-size: 0.95rem; margin-bottom: 30px;">
-                    Come back tomorrow for 3 more battles, or upgrade to unlimited access.
+                    Come back tomorrow for 5 more battles, or upgrade to unlimited access.
                 </p>
                 <button onclick="document.getElementById('accessKeyModal').classList.add('active')" style="
                     padding: 15px 30px;
@@ -367,8 +367,8 @@
                     text-align: center;
                 `;
                 const battlesUsed = parseInt(localStorage.getItem('countryBattleRoyale_trialBattles') || '0', 10);
-                const battlesRemaining = 3 - battlesUsed;
-                trialInfo.innerHTML = `Trial Mode | Step 4: Battle | ${battlesRemaining}/3 Battles Remaining`;
+                const battlesRemaining = 5 - battlesUsed;
+                trialInfo.innerHTML = `Trial Mode | Step 4: Battle | ${battlesRemaining}/5 Battles Remaining`;
                 document.body.appendChild(trialInfo);
                 
                 // Auto-load the countries from trial storage
