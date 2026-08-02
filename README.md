@@ -1,70 +1,40 @@
-# 🏆 Asian Country Battle Royale 🏆
+# Country Battle Royale
 
-An exciting web-based battle simulation where Asian countries fight as animated country balls with strategic combat mechanics!
+Countries fight each other as flag-covered "country balls." Spin a wheel to pick your first fighter, spin an arrow for the second, then watch them battle based on win percentages that grow over time.
 
-## Features
+**Live demo:** [country-battle-royale.netlify.app](https://country-battle-royale.netlify.app)
 
-### 🎮 Core Gameplay
-- **Country Selection**: Choose from 25+ Asian countries
-- **Battle System**: Countries fight with win percentage calculations
-- **Win Mechanics**: Each victory adds +3% battle power (max 75%)
-- **Persistent Data**: All stats saved in browser localStorage
+## How it plays
 
-### 🎨 Visual Effects
-- **Country Balls**: Each country represented by their flag in circular form
-- **Battle Animations**: Sword clash effects and impact animations
-- **Victory Celebrations**: Winners get special victory animations
-- **Modern UI**: Beautiful gradient backgrounds with glass morphism effects
+1. Spin the Country Wheel to lock in fighter one
+2. Spin the Arrow for fighter two (auto-copied to your clipboard as an image)
+3. Hit Battle and watch the fight, complete with commentary
+4. Check the leaderboard, run it back
 
-### 🤖 AI Commentary
-- **Smart Analysis**: AI generates contextual commentary for each battle
-- **Country Strengths**: Each country has unique characteristics and specialties
-- **Battle Context**: Commentary includes percentages, dice rolls, and strategic insights
+Regions: Americas, Europe, Asia + Australia, Africa, or Worldwide (everyone).
 
-### 📊 Statistics & Leaderboard
-- **Win/Loss Tracking**: Complete battle history for each country
-- **Live Rankings**: Real-time leaderboard sorted by wins and win rates
-- **Battle Power**: Current percentage shown for each country
-- **Reset Option**: Clear all statistics to start fresh
+## What's in it
 
-## How to Play
+- **Combat** - Simple or Advanced modes, adjustable speed, sword-clash animations, win-power that builds with every victory
+- **Stats** - persistent leaderboard, elimination for repeat losers, revive/remove countries manually
+- **Sound** - full effects library (explosions, tornado, tsunami, victory fanfare), master volume widget
+- **Access tiers** - Free (Worldwide, 3 battles/day), Standard €4.99 (one continent or worldwide), Ultimate €12.99 (everything, unlimited removals). Keys validate server-side via a Netlify function and can be stacked.
 
-1. **Select Countries**: Click on any two different countries from the grids
-2. **Start Battle**: Hit the "BATTLE!" button when both countries are selected
-3. **Watch the Fight**: Enjoy the animated sword clash between country balls
-4. **See Results**: AI commentary explains the outcome and strategy
-5. **New Battle**: Start another battle or check the leaderboard
+## Stack
 
-## Battle Mechanics
+Vanilla HTML/CSS/JS, no framework. Canvas for the wheel and arrow. Netlify Functions for key validation. Everything else: stats, tier, removed/eliminated countries - lives in localStorage.
 
-- **Base Chance**: All countries start with 50% win probability
-- **Win Bonus**: Each victory adds +3% to future battle chances
-- **Maximum Power**: Countries can reach up to 75% win probability
-- **Fair Matchups**: System balances win differences between opponents
+## Secret
+If you actually read this, put this code to get access to the full app: ULT-FR8F8T4JJZHH
 
-## Countries Included
+## Running it locally
 
-The game features 25 Asian countries including:
-- East Asia: China, Japan, South Korea, North Korea, Mongolia
-- Southeast Asia: Thailand, Vietnam, Philippines, Indonesia, Malaysia, Singapore, Myanmar, Cambodia, Laos
-- South Asia: India, Pakistan, Bangladesh, Sri Lanka, Nepal, Bhutan
-- Central/West Asia: Kazakhstan, Uzbekistan, Afghanistan, Iran, Iraq
+```
+git clone https://github.com/MarulCristi/country-battle-royale
+```
 
-Each country has unique strengths and specialties that influence the AI commentary!
+Open `index.html` in a browser. Key validation needs the Netlify function running:
 
-## Technical Details
-
-- **Pure Web Technologies**: HTML5, CSS3, JavaScript (no frameworks required)
-- **Local Storage**: All data persists between browser sessions
-- **Responsive Design**: Works on desktop and mobile devices
-- **Modern Animations**: CSS animations and transitions for smooth effects
-
-## Setup
-
-1. Download all files to a folder
-2. Open `index.html` in any modern web browser
-3. Start battling immediately - no installation required!
-
----
-
-*Created as an Asian adaptation of the State Battle Royale concept with enhanced visual effects and AI commentary.*
+```
+netlify dev
+```
