@@ -50,6 +50,12 @@
         europe: 5500,
         all: 20000
     };
+    const CONTINENT_DISPLAY_LONGITUDES = {
+        americas: -90,
+        asia_australia: 115,
+        africa: 20,
+        europe: 25
+    };
 
     let map;
     let countryLayer;
@@ -183,7 +189,7 @@
             zoomControl: true,
             minZoom: 1,
             maxZoom: 10,
-            worldCopyJump: true,
+            worldCopyJump: selectedContinent === 'all',
             preferCanvas: true,
             zoomAnimation: true,
             markerZoomAnimation: false,
@@ -504,6 +510,11 @@
         return shifted;
     }
 
+    function displayReferenceLongitude(fallbackLongitude = 0) {
+        if (selectedContinent === 'all') return fallbackLongitude;
+        return CONTINENT_DISPLAY_LONGITUDES[selectedContinent] ?? fallbackLongitude;
+    }
+
     function unwrapRing(ring, referenceLongitude) {
         if (!ring.length) return ring;
         const result = [];
@@ -646,7 +657,9 @@
             if (names.length > 1) names.forEach(name => mergedMembers.add(name));
         });
         const attackerCenter = centerByGameName.get(attackerName);
-        const referenceLongitude = attackerCenter ? attackerCenter.geometry.coordinates[0] : 0;
+        const referenceLongitude = displayReferenceLongitude(
+            attackerCenter ? attackerCenter.geometry.coordinates[0] : 0
+        );
         const mapFeatures = visibleFeatures.map(feature => prepareFeatureForMap(feature, referenceLongitude));
         countryLayer = L.geoJSON({ type: 'FeatureCollection', features: mapFeatures }, {
             pane: 'countriesPane',
@@ -680,7 +693,7 @@
     }
 
     function labelMetrics(feature, name, point) {
-        const referenceLongitude = point.geometry.coordinates[0];
+        const referenceLongitude = displayReferenceLongitude(point.geometry.coordinates[0]);
         const displayMainland = prepareFeatureForMap(largestTerritory(feature), referenceLongitude);
         const box = turf.bbox(displayMainland);
         const bounds = L.latLngBounds([box[1], box[0]], [box[3], box[2]]);
@@ -704,6 +717,10 @@
 
     function addCountryNameLabel(name, feature, point, extraClass = '', scale = 1) {
         const coordinates = point.geometry.coordinates;
+        const displayLongitude = shiftLongitudeNear(
+            coordinates[0],
+            displayReferenceLongitude(coordinates[0])
+        );
         const metrics = labelMetrics(feature, name, point);
         const labelWidth = Math.min(280, metrics.width * Math.min(scale, 1.15));
         const labelHeight = Math.min(72, metrics.height * Math.min(scale, 1.15));
@@ -714,7 +731,7 @@
             iconSize: [labelWidth, labelHeight],
             iconAnchor: [labelWidth / 2, labelHeight / 2]
         });
-        L.marker([coordinates[1], coordinates[0]], {
+        L.marker([coordinates[1], displayLongitude], {
             icon,
             pane: 'labelsPane',
             interactive: false,
@@ -802,7 +819,10 @@
         const center = centerByGameName.get(countryName);
         if (!feature || !center) return false;
         const focusFeature = mainlandOnly ? largestTerritory(feature) : feature;
-        const displayFeature = prepareFeatureForMap(focusFeature, center.geometry.coordinates[0]);
+        const displayFeature = prepareFeatureForMap(
+            focusFeature,
+            displayReferenceLongitude(center.geometry.coordinates[0])
+        );
         const bounds = L.geoJSON(displayFeature).getBounds();
         if (!bounds.isValid()) return false;
         map.stop();
@@ -834,7 +854,7 @@
         const targetFeature = featureByGameName.get(targetName);
         const attackerCenter = centerByGameName.get(attackerName);
         if (!attackerFeature || !targetFeature || !attackerCenter) return;
-        const referenceLongitude = attackerCenter.geometry.coordinates[0];
+        const referenceLongitude = displayReferenceLongitude(attackerCenter.geometry.coordinates[0]);
         const features = [attackerFeature, targetFeature].map(feature =>
             prepareFeatureForMap(largestTerritory(feature), referenceLongitude)
         );
@@ -881,6 +901,10 @@
     function placeArrow(origin) {
         if (arrowMarker) map.removeLayer(arrowMarker);
         const coordinates = origin.geometry.coordinates;
+        const displayLongitude = shiftLongitudeNear(
+            coordinates[0],
+            displayReferenceLongitude(coordinates[0])
+        );
         const storedPng = localStorage.getItem('countryBattleRoyale_arrowPng');
         const fallbackArrow = `<div style="font-size:58px;color:#ffd54a;transform:rotate(${attackBearing - 90}deg);filter:drop-shadow(0 3px 4px #000)">➤</div>`;
         const html = storedPng
@@ -891,7 +915,7 @@
         const tailAnchorX = 42 - Math.sin(bearingRadians) * arrowTailRadius;
         const tailAnchorY = 42 + Math.cos(bearingRadians) * arrowTailRadius;
         const icon = L.divIcon({ className: 'attack-arrow-marker', html, iconSize: [84, 84], iconAnchor: [tailAnchorX, tailAnchorY] });
-        arrowMarker = L.marker([coordinates[1], coordinates[0]], {
+        arrowMarker = L.marker([coordinates[1], displayLongitude], {
             icon,
             pane: 'labelsPane',
             interactive: false,
@@ -903,11 +927,15 @@
     function renderAttackRoute(origin, result) {
         attackLayer.clearLayers();
         const routePoints = [];
+        const routeReferenceLongitude = displayReferenceLongitude(origin.geometry.coordinates[0]);
         const segmentCount = Math.max(8, Math.min(48, Math.ceil(result.distance / 120)));
         for (let index = 0; index <= segmentCount; index += 1) {
             const point = turf.destination(origin, result.distance * (index / segmentCount), attackBearing, { units: 'kilometers' });
             const coordinates = point.geometry.coordinates;
-            routePoints.push([coordinates[1], coordinates[0]]);
+            routePoints.push([
+                coordinates[1],
+                shiftLongitudeNear(coordinates[0], routeReferenceLongitude)
+            ]);
         }
         L.polyline(routePoints, {
             renderer: attackRenderer,
@@ -919,7 +947,10 @@
             interactive: false
         }).addTo(attackLayer);
         const hitCoordinates = result.point.geometry.coordinates;
-        L.circleMarker([hitCoordinates[1], hitCoordinates[0]], {
+        L.circleMarker([
+            hitCoordinates[1],
+            shiftLongitudeNear(hitCoordinates[0], routeReferenceLongitude)
+        ], {
             renderer: attackRenderer,
             radius: 8,
             color: '#fff0a4',
@@ -1308,7 +1339,7 @@
         const loserFeature = featureByGameName.get(event.loser);
         const referenceCenter = centerByGameName.get(event.winner) || centerByGameName.get(event.loser);
         if (!loserFeature || !referenceCenter || !Array.isArray(event.regions)) return;
-        const referenceLongitude = referenceCenter.geometry.coordinates[0];
+        const referenceLongitude = displayReferenceLongitude(referenceCenter.geometry.coordinates[0]);
         const loserDisplayFeature = prepareFeatureForMap(loserFeature, referenceLongitude);
         L.geoJSON(loserDisplayFeature, {
             pane: 'territoryPane',
@@ -1358,7 +1389,10 @@
             const merged = mergeCountryFeatures(members);
             const referenceCenter = centerByGameName.get(owner);
             if (!merged || !referenceCenter) return;
-            const displayFeature = prepareFeatureForMap(merged, referenceCenter.geometry.coordinates[0]);
+            const displayFeature = prepareFeatureForMap(
+                merged,
+                displayReferenceLongitude(referenceCenter.geometry.coordinates[0])
+            );
             L.geoJSON(displayFeature, {
                 pane: 'territoryPane',
                 style: {
