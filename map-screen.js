@@ -13,7 +13,8 @@
         'N. Macedonia': 'North Macedonia',
         'Macedonia': 'North Macedonia',
         'S. Sudan': 'South Sudan',
-        'W. Sahara': 'Western Sahara',
+        'W. Sahara': 'Morocco',
+        'Western Sahara': 'Morocco',
         'eSwatini': 'Eswatini',
         'Swaziland': 'Eswatini',
         'Ivory Coast': "Côte d'Ivoire",
@@ -76,7 +77,10 @@
     let browseMode = false;
     let pendingBattle = null;
     let territoryEventsCache = null;
+    let selectedAttackDistance = 0;
+    let automaticContinueTimer = null;
     const mergedFeatureCache = new Map();
+    const ownershipAdjacencyCache = new Map();
 
     const PASTEL_COUNTRY_COLORS = [
         '#ffd66b', '#ffb77d', '#bde997', '#a9e8cb', '#f3b5c8',
@@ -95,6 +99,53 @@
 
     function isTrialMode() {
         return localStorage.getItem('countryBattleRoyale_trialMode') === 'true';
+    }
+
+    function isAutoBattleRoyale() {
+        return localStorage.getItem('countryBattleRoyale_autoMode') === 'true';
+    }
+
+    function updateMapAutoModeButton() {
+        const button = document.getElementById('map-auto-mode-btn');
+        if (!button) return;
+        const enabled = isAutoBattleRoyale();
+        button.setAttribute('aria-pressed', String(enabled));
+        button.textContent = enabled ? '■ Auto Battle Royale: ON' : '▶ Auto Battle Royale: OFF';
+    }
+
+    function initMapAutoModeButton() {
+        const button = document.getElementById('map-auto-mode-btn');
+        if (!button) return;
+        updateMapAutoModeButton();
+        button.addEventListener('click', () => {
+            const enabled = !isAutoBattleRoyale();
+            localStorage.setItem('countryBattleRoyale_autoMode', String(enabled));
+            if (!enabled && automaticContinueTimer) {
+                window.clearTimeout(automaticContinueTimer);
+                automaticContinueTimer = null;
+                const continueButton = document.getElementById('continue-btn');
+                if (continueButton && selectedTarget) continueButton.textContent = 'Continue to Battle';
+            }
+            updateMapAutoModeButton();
+            if (enabled && selectedTarget) scheduleAutomaticContinue(selectedAttackDistance);
+        });
+    }
+
+    function initMapVolumeControl() {
+        const wrap = document.getElementById('sound-control');
+        const slider = document.getElementById('master-volume');
+        const label = document.getElementById('vol-value');
+        if (!wrap || !slider || !label) return;
+        const stored = Number.parseFloat(localStorage.getItem('battleMasterVolume'));
+        const volume = Number.isFinite(stored) ? Math.min(1, Math.max(0, stored)) : 0.9;
+        slider.value = String(Math.round(volume * 100));
+        label.textContent = `${slider.value}%`;
+        wrap.style.display = 'flex';
+        slider.addEventListener('input', () => {
+            const nextVolume = Math.min(100, Math.max(0, Number.parseInt(slider.value, 10) || 0));
+            label.textContent = `${nextVolume}%`;
+            localStorage.setItem('battleMasterVolume', String(nextVolume / 100));
+        });
     }
 
     function readAccessInfo() {
@@ -554,6 +605,53 @@
         return feature;
     }
 
+    function assignCrimeaToUkraine() {
+        const russia = featureByGameName.get('Russia');
+        const ukraine = featureByGameName.get('Ukraine');
+        if (!russia) return;
+
+        let russianParts;
+        try {
+            russianParts = turf.flatten(russia).features;
+        } catch (error) {
+            console.warn('Could not inspect the Crimea border geometry.', error);
+            return;
+        }
+
+        const crimeaParts = russianParts.filter(part => {
+            const box = turf.bbox(part);
+            const point = featureLabelPoint(part).geometry.coordinates;
+            return point[0] >= 32 && point[0] <= 37
+                && point[1] >= 44 && point[1] <= 47
+                && box[0] >= 31
+                && box[2] <= 38
+                && box[1] >= 43.5
+                && box[3] <= 48;
+        });
+        if (!crimeaParts.length) return;
+
+        const remainingRussianParts = russianParts.filter(part => !crimeaParts.includes(part));
+        try {
+            const correctedRussia = remainingRussianParts.length === 1
+                ? JSON.parse(JSON.stringify(remainingRussianParts[0]))
+                : turf.combine(turf.featureCollection(remainingRussianParts)).features[0];
+            correctedRussia.properties = { gameName: 'Russia' };
+
+            // Ukraine is intentionally absent from the Asia-only country set.
+            // In that mode Crimea is still removed from Russia; in Europe and
+            // worldwide mode it is also dissolved directly into Ukraine.
+            let completedUkraine = null;
+            if (ukraine) {
+                completedUkraine = turf.union(turf.featureCollection([ukraine, ...crimeaParts]));
+                completedUkraine.properties = { gameName: 'Ukraine' };
+            }
+            featureByGameName.set('Russia', correctedRussia);
+            if (completedUkraine) featureByGameName.set('Ukraine', completedUkraine);
+        } catch (error) {
+            console.warn('Could not assign Crimea to Ukraine.', error);
+        }
+    }
+
     async function loadBordersAndOrigins() {
         const response = await fetch(BORDER_DATA_URL);
         if (!response.ok) throw new Error(`Border data request failed (${response.status})`);
@@ -566,10 +664,29 @@
         collection.features.forEach(feature => {
             const worldName = feature.properties && feature.properties.name;
             const gameName = resolveGameName(worldName, lookup);
-            if (!gameName || featureByGameName.has(gameName)) return;
+            if (!gameName) return;
             feature.properties.gameName = gameName;
+            if (featureByGameName.has(gameName)) {
+                // The game treats Morocco and Western Sahara as one playable
+                // territory, so dissolve their shared internal border here.
+                if (gameName === 'Morocco') {
+                    try {
+                        const completedMorocco = turf.union(turf.featureCollection([
+                            featureByGameName.get(gameName),
+                            feature
+                        ]));
+                        completedMorocco.properties = { gameName };
+                        featureByGameName.set(gameName, completedMorocco);
+                    } catch (error) {
+                        console.warn('Could not complete the Morocco territory geometry.', error);
+                    }
+                }
+                return;
+            }
             featureByGameName.set(gameName, feature);
         });
+
+        assignCrimeaToUkraine();
 
         visibleFeatures = Array.from(featureByGameName.values());
         centerByGameName = new Map();
@@ -626,7 +743,9 @@
         const features = names.map(name => featureByGameName.get(name)).filter(Boolean);
         if (!features.length) return null;
         if (features.length === 1) {
-            const singleFeature = JSON.parse(JSON.stringify(features[0]));
+            // These features are treated as immutable; keeping the original
+            // reference avoids cloning Russia's very large 10m geometry.
+            const singleFeature = features[0];
             mergedFeatureCache.set(cacheKey, singleFeature);
             return singleFeature;
         }
@@ -648,6 +767,76 @@
         }
     }
 
+    function countriesShareBorder(firstName, secondName) {
+        const cacheKey = [firstName, secondName].sort().join('|');
+        if (ownershipAdjacencyCache.has(cacheKey)) return ownershipAdjacencyCache.get(cacheKey);
+        const firstFeature = featureByGameName.get(firstName);
+        const secondFeature = featureByGameName.get(secondName);
+        let sharesBorder = false;
+        if (firstFeature && secondFeature) {
+            const firstBox = bboxByGameName.get(firstName);
+            const secondBox = bboxByGameName.get(secondName);
+            const boxesCanTouch = firstBox && secondBox
+                && firstBox[0] <= secondBox[2]
+                && firstBox[2] >= secondBox[0]
+                && firstBox[1] <= secondBox[3]
+                && firstBox[3] >= secondBox[1];
+            if (!boxesCanTouch) {
+                ownershipAdjacencyCache.set(cacheKey, false);
+                return false;
+            }
+            try {
+                sharesBorder = turf.booleanIntersects(firstFeature, secondFeature);
+            } catch (error) {
+                console.warn(`Could not compare the borders of ${firstName} and ${secondName}.`, error);
+            }
+        }
+        ownershipAdjacencyCache.set(cacheKey, sharesBorder);
+        return sharesBorder;
+    }
+
+    function connectedOwnershipComponents(members) {
+        // Russia's 10m dateline-spanning polygon is extremely expensive to
+        // intersect and must never be dissolved anyway. Treat it as its own
+        // visual component and process the remaining countries normally.
+        const includesRussia = members.includes('Russia');
+        const remaining = new Set(members.filter(name => name !== 'Russia'));
+        const components = [];
+        while (remaining.size) {
+            const first = remaining.values().next().value;
+            const component = [];
+            const queue = [first];
+            remaining.delete(first);
+            while (queue.length) {
+                const current = queue.shift();
+                component.push(current);
+                Array.from(remaining).forEach(candidate => {
+                    if (!countriesShareBorder(current, candidate)) return;
+                    remaining.delete(candidate);
+                    queue.push(candidate);
+                });
+            }
+            components.push(component);
+        }
+        if (includesRussia) components.push(['Russia']);
+        return components;
+    }
+
+    // Russia's dateline-spanning geometry cannot safely be unioned with a neighbour:
+    // polygon dissolving can create world-width horizontal edges. Keep those borders,
+    // while still repainting and relabelling both countries for the new owner.
+    function ownershipRenderParts(component) {
+        return component.includes('Russia')
+            ? component.map(name => [name])
+            : [component];
+    }
+
+    function ownershipPartReference(part, owner) {
+        const anchorName = part.includes(owner) ? owner : part[0];
+        const center = centerByGameName.get(anchorName);
+        return displayReferenceLongitude(center ? center.geometry.coordinates[0] : 0);
+    }
+
     function renderCountries() {
         if (countryLayer) map.removeLayer(countryLayer);
         const activeCountries = getActiveCountrySet();
@@ -655,34 +844,45 @@
         const dividedCountries = new Set(continentTerritoryEvents().map(event => event.loser));
         const mergedMembers = new Set();
         ownership.groups.forEach(names => {
-            if (names.length > 1) names.forEach(name => mergedMembers.add(name));
+            if (names.length > 1) names.forEach(name => {
+                if (name !== 'Russia') mergedMembers.add(name);
+            });
         });
         const attackerCenter = centerByGameName.get(attackerName);
         const referenceLongitude = displayReferenceLongitude(
             attackerCenter ? attackerCenter.geometry.coordinates[0] : 0
         );
-        const mapFeatures = visibleFeatures.map(feature => prepareFeatureForMap(feature, referenceLongitude));
+        const mapFeatures = visibleFeatures.map(feature => {
+            if (selectedContinent !== 'all') return prepareFeatureForMap(feature, referenceLongitude);
+            const countryCenter = centerByGameName.get(feature.properties.gameName);
+            const countryReference = countryCenter
+                ? countryCenter.geometry.coordinates[0]
+                : referenceLongitude;
+            return prepareFeatureForMap(feature, countryReference);
+        });
         countryLayer = L.geoJSON({ type: 'FeatureCollection', features: mapFeatures }, {
             pane: 'countriesPane',
             style(feature) {
                 const name = feature.properties.gameName;
+                const effectiveOwner = ownership.ownerByCountry.get(name) || name;
                 if (mergedMembers.has(name) || dividedCountries.has(name)) {
                     return { color: 'transparent', weight: 0, opacity: 0, fillOpacity: 0 };
                 }
-                const isAttacker = name === attackerName && !resolutionMode;
-                const isActive = activeCountries.has(name);
+                const isAttacker = effectiveOwner === attackerName && !resolutionMode;
+                const isActive = activeCountries.has(effectiveOwner);
                 return {
                     color: isAttacker ? '#8b5b15' : '#276f79',
                     weight: isAttacker ? 3.4 : 2.15,
                     opacity: isActive ? 1 : 0.58,
-                    fillColor: isAttacker ? '#ffd968' : colorForCountry(name),
+                    fillColor: isAttacker ? '#ffd968' : colorForCountry(effectiveOwner),
                     fillOpacity: 1
                 };
             },
             onEachFeature(feature, layer) {
                 const name = feature.properties.gameName;
                 if (mergedMembers.has(name) || dividedCountries.has(name)) return;
-                layer.bindTooltip(name, { sticky: true, className: 'country-tooltip' });
+                const effectiveOwner = ownership.ownerByCountry.get(name) || name;
+                layer.bindTooltip(effectiveOwner, { sticky: true, className: 'country-tooltip' });
             }
         }).addTo(map);
     }
@@ -771,22 +971,24 @@
         const ownership = getFullOwnershipState();
         ownership.groups.forEach((members, owner) => {
             if (!activeCountries.has(owner)) return;
-            const displayFeature = mergeCountryFeatures(members);
-            if (!displayFeature) return;
-            let point;
-            if (members.length === 1 && MAINLAND_CENTER_OVERRIDES[owner]) {
-                point = turf.point(MAINLAND_CENTER_OVERRIDES[owner]);
-            } else {
-                point = featureLabelPoint(displayFeature);
-            }
-            const isMergedTerritory = members.length > 1;
-            addCountryNameLabel(
-                owner,
-                displayFeature,
-                point,
-                isMergedTerritory ? 'merged-country-label' : '',
-                isMergedTerritory ? 1.25 : 1
-            );
+            connectedOwnershipComponents(members).forEach(component => {
+                ownershipRenderParts(component).forEach(part => {
+                    const displayFeature = mergeCountryFeatures(part);
+                    if (!displayFeature) return;
+                    const memberName = part.length === 1 ? part[0] : null;
+                    const point = memberName && MAINLAND_CENTER_OVERRIDES[memberName]
+                        ? turf.point(MAINLAND_CENTER_OVERRIDES[memberName])
+                        : featureLabelPoint(displayFeature);
+                    const isMergedTerritory = part.length > 1;
+                    addCountryNameLabel(
+                        owner,
+                        displayFeature,
+                        point,
+                        isMergedTerritory ? 'merged-country-label' : 'territory-owner-label',
+                        isMergedTerritory ? 1.25 : 1
+                    );
+                });
+            });
         });
         renderTerritoryOwnerLabels(ownership);
     }
@@ -850,9 +1052,9 @@
         focusCountry(countryName);
     }
 
-    function focusBattlePair(targetName) {
+    function focusBattlePair(targetName, targetTerritory = null) {
         const attackerFeature = featureByGameName.get(attackerName);
-        const targetFeature = featureByGameName.get(targetName);
+        const targetFeature = targetTerritory || featureByGameName.get(targetName);
         const attackerCenter = centerByGameName.get(attackerName);
         if (!attackerFeature || !targetFeature || !attackerCenter) return;
         const referenceLongitude = displayReferenceLongitude(attackerCenter.geometry.coordinates[0]);
@@ -865,7 +1067,7 @@
             map.fitBounds(bounds, {
                 paddingTopLeft: [90, 70],
                 paddingBottomRight: [90, 190],
-                maxZoom: 5,
+                maxZoom: 7,
                 animate: false
             });
         }
@@ -877,20 +1079,56 @@
         return lon >= bbox[0] && lon <= bbox[2] && lat >= bbox[1] && lat <= bbox[3];
     }
 
-    function findFirstCountryHit(origin, bearing) {
+    function currentAttackTerritories() {
         const active = getActiveCountrySet();
-        const candidates = Array.from(featureByGameName.entries())
-            .filter(([name]) => name !== attackerName && active.has(name));
+        const events = continentTerritoryEvents();
+        const ownership = getFullOwnershipState(events);
+        const dividedCountries = new Set(
+            events.filter(event => Number(event.percentage) < 100).map(event => event.loser)
+        );
+        const territories = [];
+
+        featureByGameName.forEach((feature, originalName) => {
+            if (dividedCountries.has(originalName)) return;
+            const owner = ownership.ownerByCountry.get(originalName) || originalName;
+            if (owner === attackerName || !active.has(owner)) return;
+            territories.push({ name: owner, feature, bbox: bboxByGameName.get(originalName) || turf.bbox(feature) });
+        });
+
+        events.forEach(event => {
+            if (Number(event.percentage) >= 100 || !Array.isArray(event.regions)) return;
+            event.regions.forEach(region => {
+                const owner = ownership.ownerByCountry.get(region.owner) || region.owner;
+                if (owner === attackerName || !active.has(owner) || !region.geometry) return;
+                const feature = turf.feature(region.geometry, { owner });
+                territories.push({ name: owner, feature, bbox: turf.bbox(feature) });
+            });
+        });
+        return territories;
+    }
+
+    function findFirstCountryHit(origin, bearing) {
+        const candidates = currentAttackTerritories();
 
         const maxDistance = MAX_RAY_DISTANCE_KM[selectedContinent] || MAX_RAY_DISTANCE_KM.all;
         for (let distance = RAY_STEP_KM; distance <= maxDistance; distance += RAY_STEP_KM) {
             const point = turf.destination(origin, distance, bearing, { units: 'kilometers' });
             const coordinates = point.geometry.coordinates;
-            for (const [name, feature] of candidates) {
-                const bbox = bboxByGameName.get(name);
+            for (const candidate of candidates) {
+                const { name, feature, bbox } = candidate;
                 if (!bbox || !pointInBoundingBox(coordinates, bbox)) continue;
                 try {
-                    if (turf.booleanPointInPolygon(point, feature)) return { name, point, distance };
+                    if (turf.booleanPointInPolygon(point, feature)) {
+                        return {
+                            name,
+                            point,
+                            distance,
+                            feature,
+                            ownedTerritories: candidates
+                                .filter(territory => territory.name === name)
+                                .map(territory => territory.feature)
+                        };
+                    }
                 } catch (error) {
                     console.warn(`Could not test ${name}.`, error);
                 }
@@ -969,7 +1207,52 @@
         summary.hidden = false;
     }
 
-    function highlightTarget(targetName) {
+    function automaticAttackMapDelay(distanceKm) {
+        const distance = Number.isFinite(distanceKm) ? distanceKm : 0;
+        // Even neighbouring attacks remain visible long enough to understand;
+        // long overseas or cross-continent routes get up to 2.5 extra seconds.
+        return Math.round(Math.max(3500, Math.min(6000, 3400 + distance * 0.65)));
+    }
+
+    function scheduleAutomaticContinue(distanceKm) {
+        if (automaticContinueTimer) window.clearTimeout(automaticContinueTimer);
+        const continueButton = document.getElementById('continue-btn');
+        const autoDelay = automaticAttackMapDelay(distanceKm);
+        if (continueButton) continueButton.textContent = `Auto continuing in ${(autoDelay / 1000).toFixed(1)}s…`;
+        automaticContinueTimer = window.setTimeout(() => {
+            automaticContinueTimer = null;
+            if (isAutoBattleRoyale() && selectedTarget) continueToBattle();
+        }, autoDelay);
+    }
+
+    function highlightTarget(targetName, targetTerritories = null) {
+        if (Array.isArray(targetTerritories) && targetTerritories.length) {
+            const attackerCenter = centerByGameName.get(attackerName);
+            const referenceLongitude = displayReferenceLongitude(
+                attackerCenter ? attackerCenter.geometry.coordinates[0] : 0
+            );
+            const displayTerritories = targetTerritories.map(territory => {
+                if (selectedContinent !== 'all') return prepareFeatureForMap(territory, referenceLongitude);
+                const originalName = territory.properties && territory.properties.gameName;
+                const originalCenter = originalName ? centerByGameName.get(originalName) : null;
+                const territoryReference = originalCenter
+                    ? originalCenter.geometry.coordinates[0]
+                    : featureLabelPoint(territory).geometry.coordinates[0];
+                return prepareFeatureForMap(territory, territoryReference);
+            });
+            L.geoJSON({ type: 'FeatureCollection', features: displayTerritories }, {
+                pane: 'attackPane',
+                style: {
+                    color: '#ff5b4a',
+                    weight: 3.2,
+                    opacity: 1,
+                    fillColor: '#b72d26',
+                    fillOpacity: 0.2,
+                    interactive: false
+                }
+            }).addTo(attackLayer);
+            return;
+        }
         countryLayer.eachLayer(layer => {
             if (layer.feature && layer.feature.properties.gameName === targetName) {
                 layer.setStyle({ color: '#ff5b4a', weight: 3, fillColor: '#b72d26', fillOpacity: 0.52 });
@@ -991,6 +1274,11 @@
             document.getElementById('attack-summary').hidden = true;
             document.getElementById('territory-shares').hidden = true;
             fitSelectedArea();
+            if (isAutoBattleRoyale()) {
+                window.setTimeout(() => {
+                    if (isAutoBattleRoyale()) window.location.href = 'wheel-screen.html';
+                }, 1800);
+            }
             return;
         }
         const origin = centerByGameName.get(attackerName);
@@ -1009,16 +1297,31 @@
             placeArrow(origin);
             defenderEl.textContent = 'No country in this direction';
             continueBtn.disabled = true;
+            if (isAutoBattleRoyale()) {
+                defenderEl.textContent = 'No target — choosing a new direction';
+                localStorage.removeItem('countryBattleRoyale_attackReady');
+                localStorage.removeItem('countryBattleRoyale_attackBearing');
+                localStorage.removeItem('countryBattleRoyale_arrowPng');
+                if (isTrialMode()) localStorage.setItem('countryBattleRoyale_trialSequence', 'arrow');
+                window.setTimeout(() => {
+                    if (isAutoBattleRoyale()) window.location.href = 'arrow-screen.html';
+                }, 2400);
+            }
             return;
         }
 
         selectedTarget = result.name;
+        selectedAttackDistance = result.distance;
         defenderEl.textContent = selectedTarget;
         continueBtn.disabled = false;
         renderAttackRoute(origin, result);
         showAttackSummary(selectedTarget);
-        highlightTarget(selectedTarget);
-        focusBattlePair(selectedTarget);
+        highlightTarget(selectedTarget, result.ownedTerritories);
+        focusBattlePair(selectedTarget, result.feature);
+
+        if (isAutoBattleRoyale()) {
+            scheduleAutomaticContinue(result.distance);
+        }
 
         const selection = {
             continent: selectedContinent,
@@ -1387,26 +1690,32 @@
         const ownership = getFullOwnershipState(events);
         ownership.groups.forEach((members, owner) => {
             if (members.length < 2) return;
-            const merged = mergeCountryFeatures(members);
-            const referenceCenter = centerByGameName.get(owner);
-            if (!merged || !referenceCenter) return;
-            const displayFeature = prepareFeatureForMap(
-                merged,
-                displayReferenceLongitude(referenceCenter.geometry.coordinates[0])
-            );
-            L.geoJSON(displayFeature, {
-                pane: 'territoryPane',
-                style: {
-                    color: '#276f79',
-                    weight: merged.properties && merged.properties.bordersDissolved === false ? 0 : 2.7,
-                    opacity: 1,
-                    fillColor: colorForCountry(owner),
-                    fillOpacity: 1
-                },
-                onEachFeature(feature, layer) {
-                    layer.bindTooltip(owner, { sticky: true, className: 'country-tooltip' });
-                }
-            }).addTo(territoryLayer);
+            connectedOwnershipComponents(members).forEach(component => {
+                ownershipRenderParts(component).forEach(part => {
+                    // Russia is already painted once in the base country layer
+                    // with its effective owner's color. Avoid a second 10m draw.
+                    if (part.length === 1 && part[0] === 'Russia') return;
+                    const displayPart = mergeCountryFeatures(part);
+                    if (!displayPart) return;
+                    const displayFeature = prepareFeatureForMap(
+                        displayPart,
+                        ownershipPartReference(part, owner)
+                    );
+                    L.geoJSON(displayFeature, {
+                        pane: 'territoryPane',
+                        style: {
+                            color: '#276f79',
+                            weight: 2.7,
+                            opacity: 1,
+                            fillColor: colorForCountry(owner),
+                            fillOpacity: 1
+                        },
+                        onEachFeature(feature, layer) {
+                            layer.bindTooltip(owner, { sticky: true, className: 'country-tooltip' });
+                        }
+                    }).addTo(territoryLayer);
+                });
+            });
         });
     }
 
@@ -1460,6 +1769,11 @@
         settleTerritoryReview(event);
         if (isTrialMode()) document.getElementById('trial-wheel-return').hidden = false;
         focusCountry(event.loser, 5.5, false, true);
+        if (isAutoBattleRoyale()) {
+            window.setTimeout(() => {
+                if (isAutoBattleRoyale()) window.location.href = 'wheel-screen.html';
+            }, 5000);
+        }
     }
 
     function settleTerritoryReview(event) {
@@ -1575,6 +1889,8 @@
             return;
         }
         if (typeof initializeCountryData === 'function') initializeCountryData();
+        initMapAutoModeButton();
+        initMapVolumeControl();
         initMap();
         try {
             await loadBordersAndOrigins();

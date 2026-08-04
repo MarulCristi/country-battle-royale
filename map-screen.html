@@ -21,6 +21,7 @@
                 <datalist id="country-search-list"></datalist>
                 <button type="submit">Find</button>
             </form>
+            <button id="map-auto-mode-btn" class="map-auto-mode-btn" type="button" aria-pressed="false">▶ Auto Battle Royale: OFF</button>
             <div class="map-admin-controls" aria-label="Map recovery controls">
                 <button id="bring-back-country-btn" class="map-admin-restore" type="button">
                     <span class="map-admin-icon" aria-hidden="true">↩</span>
@@ -110,9 +111,14 @@
         <button class="switch-btn" onclick="window.location.href='wheel-screen.html'">Country Wheel</button>
         <button class="switch-btn" onclick="window.location.href='arrow-screen.html'">Arrow Spinner</button>
         <button class="switch-btn active" disabled>Attack Map</button>
-        <button class="switch-btn" onclick="window.location.href='index.html'">Battle Arena</button>
+        <button class="switch-btn mobile-hide" onclick="window.location.href='index.html'">Battle Arena</button>
     </nav>
     <button class="trial-wheel-return" id="trial-wheel-return" type="button" hidden onclick="window.location.href='wheel-screen.html'">&larr; Wheel</button>
+    <div class="sound-control-floating" id="sound-control" style="display:none;">
+        <span aria-hidden="true">🔊</span>
+        <input type="range" id="master-volume" min="0" max="100" value="90" aria-label="Master sound volume">
+        <span class="vol-value" id="vol-value">90%</span>
+    </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>

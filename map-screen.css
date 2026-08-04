@@ -173,6 +173,27 @@ body::before {
     cursor: pointer;
 }
 
+.map-auto-mode-btn {
+    position: absolute;
+    top: 68px;
+    left: 58px;
+    z-index: 850;
+    padding: 11px 15px;
+    border: 2px solid rgba(255, 224, 112, 0.78);
+    border-radius: 12px;
+    color: #e8faff;
+    background: linear-gradient(135deg, rgba(7,43,61,.97), rgba(17,91,92,.96));
+    box-shadow: 0 8px 22px rgba(0,0,0,.3);
+    font: 800 0.66rem 'Orbitron', sans-serif;
+    cursor: pointer;
+}
+
+.map-auto-mode-btn[aria-pressed="true"] {
+    color: #102109;
+    border-color: #92ff96;
+    background: linear-gradient(135deg, #8ff39b, #35c97a);
+}
+
 .map-admin-controls {
     position: absolute;
     top: 50%;
@@ -549,12 +570,8 @@ body::before {
     .territory-control select { font-size: 0.9rem; }
     .country-search { top: 8px; left: 48px; width: calc(100vw - 238px); min-width: 0; }
     .country-search button { padding-inline: 10px; }
-    .map-admin-controls { top: 50%; left: 8px; width: 185px; }
-    .map-admin-controls button { grid-template-columns: 34px minmax(0, 1fr); gap: 8px; min-height: 58px; padding: 8px 9px; }
-    .map-admin-controls strong { font-size: 0.57rem; }
-    .map-admin-controls small { display: none; }
-    .map-admin-icon { width: 34px; height: 34px; font-size: 1.1rem; }
+    .map-admin-controls, .map-rankings, .map-auto-mode-btn { display: none; }
     .territory-shares { top: 62px; right: 8px; width: min(300px, calc(100vw - 16px)); }
     .attack-summary { top: 112px; max-width: calc(100vw - 16px); }
-    .map-rankings { right: 8px; width: min(280px, calc(100vw - 16px)); }
+    .target-panel { width: calc(100vw - 12px); }
 }

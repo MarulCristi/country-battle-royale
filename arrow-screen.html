@@ -33,6 +33,12 @@ canvas {border:2px solid rgba(255,215,0,0.4);background:rgba(0,0,0,0.25);backdro
 .changelog-item:hover{background:rgba(20,40,65,0.8);border-left-color:#ffd700;}
 .changelog-item strong{color:#3498db;display:block;margin-bottom:5px;}
 .changelog-item p{color:#e6f6ff;font-size:0.9rem;margin:0;}
+@media(max-width:600px){
+    body{padding-bottom:90px!important;}
+    canvas{width:min(360px,calc(100vw - 24px));height:auto;}
+    #spinBtn{margin-top:18px;padding:13px 28px;font-size:.85rem;}
+    #chosen-flag{top:-92px;width:112px;height:76px;}
+}
 </style>
 </head>
 <body>
@@ -59,8 +65,8 @@ canvas {border:2px solid rgba(255,215,0,0.4);background:rgba(0,0,0,0.25);backdro
 <div class="screen-switch">
     <button class="switch-btn" onclick="window.location.href='wheel-screen.html'">← Country Wheel</button>
     <button class="switch-btn active" disabled>Arrow Spinner</button>
-    <button class="switch-btn" onclick="window.location.href='map-screen.html'">Attack Map →</button>
-    <button class="switch-btn" onclick="window.location.href='index.html'">Battle Arena →</button>
+    <button class="switch-btn mobile-hide" onclick="window.location.href='map-screen.html'">Attack Map →</button>
+    <button class="switch-btn mobile-hide" onclick="window.location.href='index.html'">Battle Arena →</button>
 </div>
 <div class="sound-control-floating" id="sound-control" style="display:none;">
     <span>🔊</span>
@@ -289,7 +295,9 @@ function copyArrowToClipboard(){
         });
     }catch(e){ /* swallow */ }
 }
-function spin(){if(spinning)return;spinning=true;const fullRotations=Math.floor(Math.random()*3)+4;const extraAngle=Math.random()*Math.PI*2;const targetAngle=fullRotations*Math.PI*2+extraAngle;const duration=2600+Math.random()*900;const startTime=performance.now();const startAngle=angle;function animate(time){const elapsed=time-startTime;const progress=Math.min(elapsed/duration,1);const eased=1-Math.pow(1-progress,3);angle=startAngle+eased*targetAngle;drawArrow();if(progress<1){animationFrameId=requestAnimationFrame(animate);}else{spinning=false;copyArrowToClipboard();
+function setupSharedVolumeControl(){const wrap=document.getElementById('sound-control');const slider=document.getElementById('master-volume');const label=document.getElementById('vol-value');if(!wrap||!slider||!label)return;const stored=Number.parseFloat(localStorage.getItem('battleMasterVolume'));const volume=Number.isFinite(stored)?Math.min(1,Math.max(0,stored)):0.9;slider.value=String(Math.round(volume*100));label.textContent=slider.value+'%';wrap.style.display='flex';slider.addEventListener('input',()=>{const next=Math.min(100,Math.max(0,Number.parseInt(slider.value,10)||0));label.textContent=next+'%';localStorage.setItem('battleMasterVolume',String(next/100));});}
+function isAutoBattleRoyale(){return localStorage.getItem('countryBattleRoyale_autoMode')==='true';}
+function spin(){if(spinning)return;spinning=true;const automatic=isAutoBattleRoyale();const fullRotations=Math.floor(Math.random()*3)+4;const extraAngle=Math.random()*Math.PI*2;const targetAngle=fullRotations*Math.PI*2+extraAngle;const duration=automatic?1800+Math.random()*400:2600+Math.random()*900;const startTime=performance.now();const startAngle=angle;function animate(time){const elapsed=time-startTime;const progress=Math.min(elapsed/duration,1);const eased=1-Math.pow(1-progress,3);angle=startAngle+eased*targetAngle;drawArrow();if(progress<1){animationFrameId=requestAnimationFrame(animate);}else{spinning=false;if(!automatic)copyArrowToClipboard();
     // Persist the exact rendered arrow as a PNG and its clockwise bearing from north.
     // The map uses the numeric bearing for geographic hit detection and the PNG for display.
     const normalizedBearing = ((angle * 180 / Math.PI) % 360 + 360) % 360;
@@ -299,8 +307,10 @@ function spin(){if(spinning)return;spinning=true;const fullRotations=Math.floor(
     if (isTrialMode()) setTrialSequenceStep('map');
     const spinButton = document.getElementById('spinBtn');
     if (spinButton) { spinButton.disabled = true; spinButton.textContent = 'Opening Attack Map…'; }
-    setTimeout(() => { window.location.href = 'map-screen.html'; }, 900);
+    setTimeout(() => { window.location.href = 'map-screen.html'; }, automatic ? 500 : 900);
 }}animationFrameId=requestAnimationFrame(animate);}showFlag();drawArrow();document.getElementById('spinBtn').addEventListener('click',spin);
+setupSharedVolumeControl();
+if(isAutoBattleRoyale())window.setTimeout(()=>{if(isAutoBattleRoyale()&&!spinning)spin();},0);
 </script>
 </body>
 </html>

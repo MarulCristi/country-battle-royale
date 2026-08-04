@@ -148,6 +148,20 @@
         .changelogs-btn,.changelogs-modal{display:none!important;}
         .wheel-mute-btn{position:fixed;right:18px;bottom:76px;z-index:6100;padding:9px 13px;border:1px solid rgba(255,215,0,.55);border-radius:10px;color:#ffeaa7;background:rgba(4,25,42,.9);font:800 .64rem 'Orbitron',sans-serif;cursor:pointer;}
         .wheel-mute-btn[aria-pressed="true"]{color:#fff;background:rgba(170,48,48,.9);border-color:#ff8f80;}
+        .auto-mode-btn{position:fixed;top:20px;right:20px;z-index:120;padding:13px 18px;border:2px solid rgba(255,215,0,.65);border-radius:14px;color:#e8faff;background:linear-gradient(135deg,rgba(7,43,61,.97),rgba(17,91,92,.96));box-shadow:0 8px 24px rgba(0,0,0,.35);font:800 .72rem 'Orbitron',sans-serif;cursor:pointer;}
+        .auto-mode-btn[aria-pressed="true"]{color:#102109;border-color:#92ff96;background:linear-gradient(135deg,#8ff39b,#35c97a);box-shadow:0 8px 25px rgba(41,213,120,.36);}
+        @media(max-width:600px){
+            #removeCountryBtn{display:none!important;}
+            .auto-mode-btn{top:8px;right:8px;max-width:155px;padding:10px 9px;font-size:.54rem;line-height:1.25;}
+            .continent-selector{top:8px;left:8px;max-width:130px;padding:9px 8px;}
+            .continent-selector label{font-size:.58rem;}
+            .continent-selector select{width:100%;padding:7px 8px;font-size:.68rem;}
+            .continent-info,.upgrade-btn{display:none!important;}
+            .wheel-wrapper{margin-top:68px;gap:10px;}
+            .wheel-row{gap:8px;}
+            .flag-preview{width:92px;height:92px;}
+            .wheel-mute-btn{right:55px;bottom:61px;padding:8px 10px;font-size:.56rem;}
+        }
 
         .continent-selector select:focus{border-color:#ffd700;box-shadow:0 0 8px rgba(255,215,0,0.4);}
         .continent-selector select option.locked{color:#e74c3c;font-style:italic;background:rgba(231,76,60,0.1);}
@@ -171,7 +185,8 @@
         <button id="upgradeBtn" class="upgrade-btn" style="display:none;">🚀 Get Ultimate Access</button>
     </div>
 
-    <button id="removeCountryBtn" class="remove-country-btn" style="position:fixed;top:20px;right:20px;z-index:100;">🗑️ Remove Country</button>
+    <button id="autoModeBtn" class="auto-mode-btn" type="button" aria-pressed="false">▶ Auto Battle Royale: OFF</button>
+    <button id="removeCountryBtn" class="remove-country-btn" style="position:fixed;top:78px;right:20px;z-index:100;">🗑️ Remove Country</button>
 
     <div class="wheel-wrapper">
         <div class="countries-counter" id="countriesCounter" style="font-family:'Orbitron',sans-serif;font-size:0.9rem;color:#ffd700;margin-bottom:10px;text-align:center;letter-spacing:0.5px;">🌍 <span id="countryCount">0</span> Countries Remaining</div>
@@ -211,8 +226,8 @@
     <div class="screen-switch">
         <button class="switch-btn active" disabled>Country Wheel</button>
         <button class="switch-btn" onclick="window.location.href='arrow-screen.html'">Arrow Spinner →</button>
-        <button class="switch-btn" onclick="window.location.href='map-screen.html'">Attack Map →</button>
-        <button class="switch-btn" onclick="window.location.href='index.html'">Battle Arena →</button>
+        <button class="switch-btn mobile-hide" onclick="window.location.href='map-screen.html'">Attack Map →</button>
+        <button class="switch-btn mobile-hide" onclick="window.location.href='index.html'">Battle Arena →</button>
     </div>
 
     <div class="sound-control-floating" id="sound-control" style="display:none;">
@@ -814,10 +829,11 @@ async function initWheelAccessKeySystem() {
     (function migrate(){const old=localStorage.getItem('wheelVolume');if(old && !localStorage.getItem('battleMasterVolume')){localStorage.setItem('battleMasterVolume',old);} })();
     function loadMasterVolume(){const stored=localStorage.getItem('battleMasterVolume');if(stored!==null){const v=parseFloat(stored); if(!isNaN(v)) masterVolume=v;}}
     function applyWheelMute(){if(wheelGainNode) wheelGainNode.gain.value=wheelMuted?0:masterVolume;const button=document.getElementById('wheel-mute-btn');if(button){button.setAttribute('aria-pressed',String(wheelMuted));button.textContent=wheelMuted?'Unmute Wheel':'Mute Wheel';}}
-    function initWheelAudio(){if(wheelAudioCtx) return;loadMasterVolume();wheelAudioCtx=new (window.AudioContext||window.webkitAudioContext)();wheelGainNode=wheelAudioCtx.createGain();wheelGainNode.gain.value=wheelMuted?0:masterVolume;wheelGainNode.connect(wheelAudioCtx.destination);fetch(WHEEL_SOUND_FILE).then(r=>r.arrayBuffer()).then(ab=>wheelAudioCtx.decodeAudioData(ab)).then(buf=>{wheelBuffer=buf;}).catch(()=>{});}
-    function playWheelSound(durationMs){if(wheelMuted||!wheelAudioCtx||!wheelBuffer) return;const src=wheelAudioCtx.createBufferSource();src.buffer=wheelBuffer;src.connect(wheelGainNode);const now=wheelAudioCtx.currentTime;const natural=wheelBuffer.duration;const targetSec=durationMs/1000;src.playbackRate.value=Math.max(0.4,Math.min(2.2,natural/targetSec));src.start(now);src.stop(now+targetSec+0.2);}
+    function resumeWheelAudio(){if(wheelAudioCtx&&wheelAudioCtx.state==='suspended')wheelAudioCtx.resume().catch(()=>{});}
+    function initWheelAudio(){if(wheelAudioCtx){resumeWheelAudio();return;}loadMasterVolume();wheelAudioCtx=new (window.AudioContext||window.webkitAudioContext)();wheelGainNode=wheelAudioCtx.createGain();wheelGainNode.gain.value=wheelMuted?0:masterVolume;wheelGainNode.connect(wheelAudioCtx.destination);resumeWheelAudio();fetch(WHEEL_SOUND_FILE).then(r=>r.arrayBuffer()).then(ab=>wheelAudioCtx.decodeAudioData(ab)).then(buf=>{wheelBuffer=buf;resumeWheelAudio();}).catch(()=>{});}
+    function playWheelSound(durationMs){if(wheelMuted||!wheelAudioCtx||!wheelBuffer) return;if(wheelAudioCtx.state==='suspended')wheelAudioCtx.resume().catch(()=>{});const src=wheelAudioCtx.createBufferSource();src.buffer=wheelBuffer;src.connect(wheelGainNode);const now=wheelAudioCtx.currentTime;const natural=wheelBuffer.duration;const targetSec=durationMs/1000;src.playbackRate.value=Math.max(0.4,Math.min(2.2,natural/targetSec));src.start(now);src.stop(now+targetSec+0.2);}
     function setupUnifiedVolumeUI(){const wrap=document.getElementById('sound-control');const slider=document.getElementById('master-volume');const label=document.getElementById('vol-value');if(!wrap||!slider||!label)return;loadMasterVolume();wrap.style.display='flex';slider.value=Math.round(masterVolume*100);label.textContent=slider.value+'%';slider.addEventListener('input',()=>{const v=parseInt(slider.value,10);masterVolume=Math.min(Math.max(v,0),100)/100;label.textContent=v+'%';localStorage.setItem('battleMasterVolume',masterVolume.toString());applyWheelMute();});}
-    document.addEventListener('DOMContentLoaded',()=>{setupUnifiedVolumeUI();applyWheelMute();const muteButton=document.getElementById('wheel-mute-btn');if(muteButton)muteButton.addEventListener('click',()=>{wheelMuted=!wheelMuted;localStorage.setItem('countryBattleRoyale_wheelMuted',String(wheelMuted));applyWheelMute();});['click','keydown','touchstart'].forEach(evt=>{window.addEventListener(evt,function handler(){initWheelAudio();if(wheelAudioCtx&&wheelAudioCtx.state==='suspended') wheelAudioCtx.resume();window.removeEventListener(evt,handler,true);},true);});initWheelAudio();});
+    document.addEventListener('DOMContentLoaded',()=>{setupUnifiedVolumeUI();applyWheelMute();const muteButton=document.getElementById('wheel-mute-btn');if(muteButton)muteButton.addEventListener('click',()=>{wheelMuted=!wheelMuted;localStorage.setItem('countryBattleRoyale_wheelMuted',String(wheelMuted));applyWheelMute();});['click','keydown','touchstart'].forEach(evt=>{window.addEventListener(evt,function handler(){initWheelAudio();resumeWheelAudio();window.removeEventListener(evt,handler,true);},true);});window.addEventListener('pageshow',resumeWheelAudio);window.addEventListener('focus',resumeWheelAudio);document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeWheelAudio();});initWheelAudio();});
     
     // ========== WHEEL INITIALIZATION (only if access granted) ==========
     if (hasAccess) {
@@ -870,7 +886,8 @@ async function initWheelAccessKeySystem() {
     let staticWheelCanvas=null; let staticCtx=null; let staticDirty=true;
     // Responsive fullscreen wheel
 function resizeForViewport(){
-    const fixedSize = 700;  // Change this number to your desired size (e.g., 400, 800)
+    const mobileLimit = Math.min(window.innerWidth - 24, window.innerHeight - 235);
+    const fixedSize = window.innerWidth <= 600 ? Math.max(230, Math.min(430, mobileLimit)) : 700;
     if(canvas.width !== fixedSize){
         canvas.width = canvas.height = fixedSize;
         radius = fixedSize / 2;
@@ -915,15 +932,25 @@ function resizeForViewport(){
     if (isTrialMode()) {
         localStorage.setItem('countryBattleRoyale_trialCountry1', chosen);
         setTrialSequenceStep('arrow');
+    }
+    if (isTrialMode() || isAutoBattleRoyale()) {
         setTimeout(() => {
-            window.location.href = 'arrow-screen.html';
-        }, 2000);
+            if (isTrialMode() || isAutoBattleRoyale()) window.location.href = 'arrow-screen.html';
+        }, 1800);
     }}
     document.getElementById('wheelCanvas').addEventListener('click',spinWheel);
     // Clear stored wheel selection if this load is a page reload (not a fresh navigation)
     (function(){try{const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];const reloaded = nav ? nav.type==='reload' : (performance.navigation && performance.navigation.type===performance.navigation.TYPE_RELOAD);if(reloaded){localStorage.removeItem('wheelSelectedCountry');}}catch(e){/* ignore */}})();
     const existing=localStorage.getItem('wheelSelectedCountry');if(existing&&activeCountries.includes(existing)){staticDirty=true;drawWheel();document.getElementById('wheelResult').textContent='Chosen: '+existing;const flag=continentCountries[existing]?.flag;if(flag){const flagPrev=document.getElementById('flagPreview');flagPrev.style.backgroundImage=`url(${flag})`;flagPrev.style.backgroundSize='110% 110%';flagPrev.style.backgroundPosition='center';flagPrev.style.display='block';}}else{drawWheel();}
     resizeForViewport();
+
+    function isAutoBattleRoyale(){return localStorage.getItem('countryBattleRoyale_autoMode')==='true';}
+    function updateAutoModeButton(){const button=document.getElementById('autoModeBtn');if(!button)return;const enabled=isAutoBattleRoyale();button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'■ Auto Battle Royale: ON':'▶ Auto Battle Royale: OFF';}
+    function scheduleAutomaticWheelSpin(){window.setTimeout(()=>{if(isAutoBattleRoyale()&&!spinning&&activeCountries.length)spinWheel();},1500);}
+    const autoModeButton=document.getElementById('autoModeBtn');
+    if(autoModeButton){autoModeButton.addEventListener('click',()=>{const enabled=!isAutoBattleRoyale();localStorage.setItem('countryBattleRoyale_autoMode',String(enabled));updateAutoModeButton();if(enabled)scheduleAutomaticWheelSpin();});}
+    updateAutoModeButton();
+    if(isAutoBattleRoyale())scheduleAutomaticWheelSpin();
     
     // Remove Country Functionality
     const REMOVED_COUNTRIES_STORAGE = 'countryBattleRoyale_removedCountries';

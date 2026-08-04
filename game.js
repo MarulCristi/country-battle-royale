@@ -36,6 +36,10 @@ function isTrialMode() {
     return localStorage.getItem(TRIAL_MODE_STORAGE) === 'true';
 }
 
+function isAutoBattleRoyale() {
+    return localStorage.getItem('countryBattleRoyale_autoMode') === 'true';
+}
+
 function enableTrialMode() {
     localStorage.setItem(TRIAL_MODE_STORAGE, 'true');
     resetTrialBattlesIfNewDay();
@@ -473,10 +477,13 @@ let masterVolume = 0.9; // default 90%
 
 function initAudioContextIfNeeded(){
     if(!audioCtx){
+        const storedVolume = Number.parseFloat(localStorage.getItem('battleMasterVolume'));
+        if(Number.isFinite(storedVolume)) masterVolume = Math.min(1, Math.max(0, storedVolume));
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         globalGain = audioCtx.createGain();
-        globalGain.gain.value = 0.9; // master volume
+        globalGain.gain.value = masterVolume;
         globalGain.connect(audioCtx.destination);
+        audioCtx.resume().catch(() => {});
     }
 }
 
@@ -529,6 +536,9 @@ function playSfx(key){
     const entry = sfxBuffers[key];
     if(!entry){
         return; // silently ignore missing
+    }
+    if(audioCtx && audioCtx.state === 'suspended'){
+        audioCtx.resume().catch(() => {});
     }
     const { buffer, peak } = entry;
     const source = audioCtx.createBufferSource();
@@ -703,6 +713,13 @@ document.addEventListener('DOMContentLoaded', function() {
         } catch (error) {
             console.warn('Could not display the map battle selection.', error);
         }
+    }
+    if (mapPreselection && isAutoBattleRoyale() && !isTrialMode()) {
+        setTimeout(() => {
+            if (isAutoBattleRoyale() && !isBattling && selectedCountries.country1 && selectedCountries.country2) {
+                startBattle();
+            }
+        }, 1400);
     }
     // Load saved battle speed
     const savedSpeed = localStorage.getItem('battleSpeedSetting');
@@ -1378,7 +1395,7 @@ function createScreenFlash(color = '#ffffff', duration = 150) {
     const flash = document.createElement('div');
     flash.className = 'screen-flash';
     flash.style.background = color;
-    document.body.appendChild(flash);
+    document.documentElement.appendChild(flash);
     setTimeout(() => flash.remove(), duration);
 }
 
@@ -1487,7 +1504,7 @@ function ensureBattleEffectStyles() {
     @keyframes waveEmojiTravelRight {0%{transform:translateX(110vw) translateY(var(--rand-y)) scale(.8) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateX(-10vw) translateY(calc(var(--rand-y) + var(--rand-float))) scale(1.1) rotate(-360deg);opacity:0}}
     @keyframes screenWaveSlideLeft {0%{transform:translateX(-100%)}100%{transform:translateX(0)}}
     @keyframes screenWaveSlideRight {0%{transform:translateX(100%)}100%{transform:translateX(0)}}
-    @keyframes shockwaveExpand {0%{transform:translate(-50%,-50%) scale(.2);opacity:.9}60%{opacity:.6}100%{transform:translate(-50%,-50%) scale(3.2);opacity:0}}
+    @keyframes shockwaveExpand {0%{transform:translate(-50%,-50%) scale(.2);opacity:.9}60%{opacity:.6}100%{transform:translate(-50%,-50%) scale(7);opacity:0}}
     @keyframes boltFall {0%{transform:translateY(-120%) scale(.6);opacity:0}20%{opacity:1}80%{opacity:1}100%{transform:translateY(120%) scale(1);opacity:0}}
     @keyframes smogDrift {0%{transform:translate(var(--sx),var(--sy)) scale(.6);opacity:.0}15%{opacity:.6}80%{opacity:.5}100%{transform:translate(calc(var(--sx) + var(--sx-end)),calc(var(--sy) + var(--sy-end))) scale(1.4);opacity:0}}
     @keyframes stormEmojiSpin {0%{transform:translate(var(--cx),var(--cy)) rotate(0deg) scale(.3);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate(calc(var(--cx) + var(--cx-end)),calc(var(--cy) + var(--cy-end))) rotate(1080deg) scale(1);opacity:0}}
@@ -1497,10 +1514,10 @@ function ensureBattleEffectStyles() {
     .explosion-particle{position:absolute;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#fff,#ff9100,#ff3d00);pointer-events:none;z-index:3200;animation:particleFly .8s ease-out forwards;mix-blend-mode:screen;}
 
     /* Global overlay - FIXED FOR FULL VIEWPORT COVERAGE */
-    .global-effect-overlay{position:fixed !important;top:0 !important;left:0 !important;width:100vw !important;height:100vh !important;pointer-events:none;overflow:visible;z-index:9999;mix-blend-mode:normal;margin:0;padding:0;border:none;}
+    .global-effect-overlay{position:fixed !important;inset:0 !important;width:auto !important;height:auto !important;min-width:100vw;min-height:100vh;zoom:1 !important;transform:none;pointer-events:none;overflow:hidden;z-index:9999;mix-blend-mode:normal;margin:0;padding:0;border:none;}
     .global-effect-overlay.fullscreen-wave{background:linear-gradient(180deg,rgba(33,150,243,0.15),rgba(3,169,244,0.25),rgba(2,119,189,0.2));backdrop-filter:blur(2px);}
     .tsunami-emoji{position:absolute;font-size:3.2rem;filter:drop-shadow(0 0 6px rgba(255,255,255,0.5));}
-    .shockwave{position:absolute;left:50%;top:50%;width:320px;height:320px;border:4px solid rgba(255,255,255,.9);border-radius:50%;animation:shockwaveExpand 1.4s cubic-bezier(.4,.02,.2,.97) forwards;mix-blend-mode:screen;box-shadow:0 0 35px 5px rgba(255,255,255,.8),0 0 90px 15px rgba(255,140,0,.5);}
+    .shockwave{position:absolute;left:50%;top:50%;width:18vmax;height:18vmax;border:4px solid rgba(255,255,255,.9);border-radius:50%;animation:shockwaveExpand 1.4s cubic-bezier(.4,.02,.2,.97) forwards;mix-blend-mode:screen;box-shadow:0 0 35px 5px rgba(255,255,255,.8),0 0 90px 15px rgba(255,140,0,.5);}
     .lightning-bolt-fall{position:absolute;font-size:3rem;color:#fff;text-shadow:0 0 10px #fff,0 0 25px #ffeb3b;animation:boltFall 1s linear forwards;}
     .smog-emoji{position:absolute;font-size:3.5rem;filter:blur(1px) brightness(.9);}
     .storm-emoji{position:absolute;font-size:3.2rem;}
@@ -1514,7 +1531,9 @@ function ensureBattleEffectStyles() {
 function createGlobalOverlay(extraClass=''){ 
     const overlay = document.createElement('div');
     overlay.className = `global-effect-overlay ${extraClass}`.trim();
-    document.body.appendChild(overlay);
+    // Attach outside the zoomed body so every environmental effect covers the
+    // true browser viewport on desktop and mobile.
+    document.documentElement.appendChild(overlay);
     return overlay;
 }
 
@@ -1758,6 +1777,16 @@ function updateBattleResults(winner, loser) {
     if (typeof saveBattleData === 'function') saveBattleData();
 }
 
+function resumeBattleAudioImmediately(){
+    if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+}
+
+window.addEventListener('pageshow', resumeBattleAudioImmediately);
+window.addEventListener('focus', resumeBattleAudioImmediately);
+document.addEventListener('visibilitychange', () => {
+    if(!document.hidden) resumeBattleAudioImmediately();
+});
+
 function seeBattleOnMap() {
     if (!localStorage.getItem('countryBattleRoyale_pendingTerritoryBattle')) {
         newBattle();
@@ -1805,6 +1834,11 @@ function showBattleResults(winner, loser, percentages, battleRandom) {
         if (battleResult) battleResult.style.display = 'block';
     // Play victory SFX
     try { playSfx('victory'); } catch(e) { /* ignore */ }
+        if (isAutoBattleRoyale()) {
+            setTimeout(() => {
+                if (isAutoBattleRoyale()) seeBattleOnMap();
+            }, 4000);
+        }
         setTimeout(resolve, 1000);
     });
 }

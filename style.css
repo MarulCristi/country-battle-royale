@@ -1440,17 +1440,37 @@ header p {
 }
 
 @media (max-width: 600px) {
+    body { zoom: 1 !important; padding-bottom: 82px !important; }
     .screen-switch {
-        flex-wrap: wrap;
-        gap: 8px;
-        padding: 8px 14px;
+        bottom: 6px;
+        flex-wrap: nowrap;
+        gap: 5px;
+        width: calc(100vw - 12px);
+        padding: 6px;
+        border-radius: 18px;
     }
 
     .switch-btn {
         flex: 1;
-        min-width: 120px;
+        min-width: 0;
+        padding: 9px 7px;
+        font-size: 0.64rem;
+        letter-spacing: 0;
         text-align: center;
     }
+
+    .mobile-hide { display: none !important; }
+    .container { width: 100%; padding: 8px; }
+    .battle-mode-selector { display: none !important; }
+    .battle-arena { width: 100%; padding: 12px; border-radius: 13px; }
+    .arena-header { margin-bottom: 10px; }
+    .arena-header h2 { font-size: 1.45rem; }
+    .country-ball-battle { width: 105px; height: 105px; }
+    .fighter-name { max-width: 150px; font-size: 0.83rem; }
+    .sound-control-floating { bottom: 61px !important; right: 7px; padding: 8px !important; }
+    .sound-control-floating input[type=range], .sound-control-floating .vol-value { display: none; }
+    .credits-trigger { left: 7px; bottom: 61px; width: 42px; height: 42px; font-size: 1.15rem; }
+    .credits-card { padding: 24px 16px; }
 }
 
 /* Scrollbar Styling */
@@ -1511,10 +1531,12 @@ header p {
 /* Screen Flash Effects */
 .screen-flash {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
+    inset: 0;
+    width: auto;
+    height: auto;
+    min-width: 100vw;
+    min-height: 100vh;
+    zoom: 1 !important;
     pointer-events: none;
     z-index: 9999;
     opacity: 0.8;
