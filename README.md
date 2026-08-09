@@ -109,7 +109,3 @@ Alternatively, run the project through the Netlify CLI:
 ```bash
 netlify dev
 ```
-
-## Secret
-
-If you actually read this far, use this code to access the full app: `ULT-FR8F8T4JJZHH`
