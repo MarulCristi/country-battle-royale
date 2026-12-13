@@ -61,7 +61,7 @@ function openKeyStore(event) {
         blobs.connectLambda(event);
     }
 
-    const store = blobs.getStore({ name: STORE_NAME, consistency: 'strong' });
+    const store = blobs.getStore(STORE_NAME);
 
     return {
         async getWithEtag(key) {
