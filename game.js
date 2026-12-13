@@ -40,6 +40,29 @@ function isAutoBattleRoyale() {
     return localStorage.getItem('countryBattleRoyale_autoMode') === 'true';
 }
 
+function isControversialMatch(country1, country2) {
+    const rules = window.CountryBattleMapSoundRules;
+    if (!rules || !Array.isArray(rules.controversialPairs)) return false;
+    const key = [country1, country2].sort().join('|');
+    return rules.controversialPairs.some(pair => pair.slice().sort().join('|') === key);
+}
+
+function configureBattleSpeedForMatch() {
+    const slider = document.getElementById('battle-speed');
+    const controversial = isControversialMatch(selectedCountries.country1, selectedCountries.country2);
+    const savedSpeed = parseInt(localStorage.getItem('battleSpeedSetting') || '2', 10);
+    const userSpeed = [1, 2, 3].includes(savedSpeed) ? savedSpeed : 2;
+    battleSpeed.current = controversial ? 1 : userSpeed;
+    if (slider) {
+        slider.value = String(battleSpeed.current);
+        slider.disabled = controversial;
+        slider.title = controversial
+            ? 'Controversial battles automatically use slow speed.'
+            : '';
+    }
+    return controversial;
+}
+
 function enableTrialMode() {
     localStorage.setItem(TRIAL_MODE_STORAGE, 'true');
     resetTrialBattlesIfNewDay();
@@ -126,17 +149,21 @@ function resetTrialSequence() {
 const USED_KEYS_STORAGE = 'countryBattleRoyale_usedKeys';
 
 // Function to validate access key with server
-async function validateAccessKey(key) {
+async function validateAccessKey(key, chosenContinent = null) {
     try {
         const usedKeysStr = localStorage.getItem(USED_KEYS_STORAGE) || '';
         const usedKeys = usedKeysStr ? usedKeysStr.split(',').map(k => k.trim()).filter(k => k) : [];
+        const payload = { key, usedKeys };
+        if (chosenContinent) {
+            payload.chosenContinent = chosenContinent;
+        }
         
         const response = await fetch('/.netlify/functions/validateKey', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ key, usedKeys }),
+            body: JSON.stringify(payload),
         });
 
         if (!response.ok) {
@@ -238,7 +265,105 @@ function hasAccessToContinent(continent) {
     return accessInfo.continents.includes(continent);
 }
 
+const CONTINENT_CHOICE_OPTIONS = [
+    { value: 'americas', label: 'Americas', icon: '🌎' },
+    { value: 'europe', label: 'Europe', icon: '🌍' },
+    { value: 'asia_australia', label: 'Asia + Australia', icon: '🌏' },
+    { value: 'africa', label: 'Africa', icon: '🌍' },
+    { value: 'all', label: 'Worldwide', icon: '🌐' }
+];
+
+function resetContinentChoiceView() {
+    const mainView = document.getElementById('accessMainView');
+    const choiceView = document.getElementById('continentChoiceView');
+    if (mainView) mainView.style.display = '';
+    if (choiceView) choiceView.style.display = 'none';
+}
+
+function openContinentChoiceStep(availableContinents, onConfirm) {
+    const mainView = document.getElementById('accessMainView');
+    const choiceView = document.getElementById('continentChoiceView');
+    const grid = document.getElementById('continentChoiceGrid');
+    const confirmBtn = document.getElementById('confirmContinentChoice');
+    const cancelBtn = document.getElementById('cancelContinentChoice');
+
+    if (!mainView || !choiceView || !grid || !confirmBtn || !cancelBtn) return;
+
+    const currentAccess = getAccessInfo();
+    const ownedContinents = (currentAccess && currentAccess.tier === 'STANDARD' && Array.isArray(currentAccess.continents))
+        ? currentAccess.continents
+        : [];
+    const allowedSet = Array.isArray(availableContinents) && availableContinents.length > 0
+        ? new Set(availableContinents)
+        : null;
+
+    let selectedContinent = null;
+    grid.innerHTML = '';
+
+    const newConfirmBtn = confirmBtn.cloneNode(true);
+    confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+    newConfirmBtn.disabled = true;
+    newConfirmBtn.textContent = 'Unlock Selected Region';
+
+    const newCancelBtn = cancelBtn.cloneNode(true);
+    cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+
+    CONTINENT_CHOICE_OPTIONS.forEach(opt => {
+        if (allowedSet && !allowedSet.has(opt.value)) return;
+        const alreadyOwned = ownedContinents.includes(opt.value);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'continent-choice-card';
+        card.dataset.continent = opt.value;
+        card.disabled = alreadyOwned;
+        card.innerHTML = `
+            <span class="continent-choice-icon">${opt.icon}</span>
+            <span>${opt.label}</span>
+            <span class="continent-choice-status">${alreadyOwned ? '✅ Already unlocked' : 'Click to select'}</span>
+        `;
+
+        if (!alreadyOwned) {
+            card.addEventListener('click', () => {
+                grid.querySelectorAll('.continent-choice-card').forEach(el => {
+                    el.classList.remove('selected');
+                    const statusEl = el.querySelector('.continent-choice-status');
+                    if (statusEl && !el.disabled) statusEl.textContent = 'Click to select';
+                });
+                card.classList.add('selected');
+                const statusEl = card.querySelector('.continent-choice-status');
+                if (statusEl) statusEl.textContent = 'Selected';
+                selectedContinent = opt.value;
+                newConfirmBtn.disabled = false;
+                newConfirmBtn.textContent = `Unlock ${opt.label}`;
+            });
+        }
+
+        grid.appendChild(card);
+    });
+
+    newCancelBtn.addEventListener('click', () => {
+        resetContinentChoiceView();
+    });
+
+    newConfirmBtn.addEventListener('click', async () => {
+        if (!selectedContinent) return;
+        newConfirmBtn.disabled = true;
+        const prevText = newConfirmBtn.textContent;
+        newConfirmBtn.textContent = 'Activating...';
+        try {
+            await onConfirm(selectedContinent);
+        } finally {
+            newConfirmBtn.disabled = false;
+            newConfirmBtn.textContent = prevText;
+        }
+    });
+
+    mainView.style.display = 'none';
+    choiceView.style.display = 'block';
+}
+
 function showAccessModal() {
+    resetContinentChoiceView();
     const modal = document.getElementById('accessKeyModal');
     if (modal) {
         modal.classList.add('active');
@@ -247,6 +372,7 @@ function showAccessModal() {
 }
 
 function hideAccessModal() {
+    resetContinentChoiceView();
     const modal = document.getElementById('accessKeyModal');
     if (modal) {
         modal.classList.remove('active');
@@ -313,58 +439,115 @@ async function initAccessKeySystem() {
                     continents: validation.continents,
                     maxRemovals: validation.maxRemovals
                 };
-                
+
                 const existingKey = localStorage.getItem(ACCESS_KEY_STORAGE);
                 const existingTier = localStorage.getItem(ACCESS_TIER_STORAGE);
-                
-                // Mark the key as used
-                markKeyAsUsed(enteredKey);
-                
-                // Disable trial mode when activating a paid key
-                if (isTrialMode()) {
-                    disableTrialMode();
+
+                if (existingKey && existingTier === 'ULTIMATE' && newKeyInfo.tier !== 'ULTIMATE') {
+                    showNotification('ℹ️ You already have Ultimate Access (all continents unlocked).', 'info');
+                    accessInput.value = '';
+                    hideAccessModal();
+                    return;
                 }
-                
-                // Handle multiple keys or upgrade
-                if (existingKey && existingTier) {
-                    // If new key is Ultimate, upgrade/replace
-                    if (newKeyInfo.tier === 'ULTIMATE') {
+
+                const finalizeActivation = (finalKeyInfo, chosenLabel = null, isServerManaged = false) => {
+                    // Mark static keys as used locally; server-managed keys enforce locking on the server
+                    if (!isServerManaged) {
+                        markKeyAsUsed(enteredKey);
+                    }
+
+                    // Disable trial mode when activating a paid key
+                    if (isTrialMode()) {
+                        disableTrialMode();
+                    }
+
+                    // Handle multiple keys or upgrade
+                    if (existingKey && existingTier) {
+                        // If new key is Ultimate, upgrade/replace
+                        if (finalKeyInfo.tier === 'ULTIMATE') {
+                            localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
+                            localStorage.setItem(ACCESS_TIER_STORAGE, finalKeyInfo.tier);
+                            localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(finalKeyInfo.continents));
+                            localStorage.removeItem('countryBattleRoyale_additionalContinents');
+                            showNotification('✅ Upgraded to Ultimate Access! All continents unlocked!', 'success');
+                        }
+                        // If both are Standard, accumulate continents
+                        else if (existingTier === 'STANDARD' && finalKeyInfo.tier === 'STANDARD') {
+                            const currentAccess = getAccessInfo();
+                            const existingContinents = (currentAccess && Array.isArray(currentAccess.continents))
+                                ? currentAccess.continents
+                                : JSON.parse(localStorage.getItem('countryBattleRoyale_continents') || '[]');
+                            const combinedContinents = [...new Set([...existingContinents, ...finalKeyInfo.continents])];
+                            localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
+                            localStorage.setItem(ACCESS_TIER_STORAGE, 'STANDARD');
+                            localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(combinedContinents));
+                            localStorage.setItem('countryBattleRoyale_additionalContinents', JSON.stringify(combinedContinents));
+                            if (finalKeyInfo.continents[0]) {
+                                localStorage.setItem('selectedContinent', finalKeyInfo.continents[0]);
+                            }
+                            showNotification(
+                                chosenLabel
+                                    ? `✅ ${chosenLabel} unlocked! You now have access to multiple regions.`
+                                    : '✅ Access key added! You now have access to multiple continents.',
+                                'success'
+                            );
+                        }
+                    } else {
+                        // First key activation
                         localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
-                        localStorage.setItem(ACCESS_TIER_STORAGE, newKeyInfo.tier);
-                        localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(newKeyInfo.continents));
-                        showNotification('✅ Upgraded to Ultimate Access! All continents unlocked!', 'success');
+                        localStorage.setItem(ACCESS_TIER_STORAGE, finalKeyInfo.tier);
+                        localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(finalKeyInfo.continents));
+                        if (finalKeyInfo.continents[0]) {
+                            localStorage.setItem('selectedContinent', finalKeyInfo.continents[0]);
+                        }
+                        const tierName = ACCESS_TIERS[finalKeyInfo.tier].name;
+                        showNotification(
+                            chosenLabel
+                                ? `✅ ${chosenLabel} unlocked! Welcome!`
+                                : `✅ ${tierName} activated! Welcome!`,
+                            'success'
+                        );
                     }
-                    // If both are Standard, accumulate continents
-                    else if (existingTier === 'STANDARD' && newKeyInfo.tier === 'STANDARD') {
-                        const existingContinents = JSON.parse(localStorage.getItem('countryBattleRoyale_continents') || '[]');
-                        const combinedContinents = [...new Set([...existingContinents, ...newKeyInfo.continents])];
-                        localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
-                        localStorage.setItem(ACCESS_TIER_STORAGE, 'STANDARD');
-                        localStorage.setItem('countryBattleRoyale_additionalContinents', JSON.stringify(combinedContinents));
-                        showNotification(`✅ Access key added! You now have access to multiple continents.`, 'success');
-                    }
-                    // If existing is Ultimate, inform user
-                    else if (existingTier === 'ULTIMATE') {
-                        showNotification('ℹ️ You already have Ultimate Access (all continents unlocked).', 'info');
-                        accessInput.value = '';
-                        hideAccessModal();
-                        return;
-                    }
-                } else {
-                    // First key activation
-                    localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
-                    localStorage.setItem(ACCESS_TIER_STORAGE, newKeyInfo.tier);
-                    localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(newKeyInfo.continents));
-                    const tierName = ACCESS_TIERS[newKeyInfo.tier].name;
-                    showNotification(`✅ ${tierName} activated! Welcome!`, 'success');
+
+                    hideAccessModal();
+
+                    // Redirect to wheel-screen after successful activation
+                    setTimeout(() => {
+                        window.location.href = 'wheel-screen.html';
+                    }, 1500);
+                };
+
+                if (validation.requiresContinentChoice) {
+                    openContinentChoiceStep(validation.availableContinents, async (chosenContinent) => {
+                        let resolvedContinents = [chosenContinent];
+                        if (validation.serverManaged) {
+                            const confirmResult = await validateAccessKey(enteredKey, chosenContinent);
+                            if (!confirmResult.valid) {
+                                showNotification(`❌ ${confirmResult.message || 'Could not save continent choice.'}`, 'error');
+                                return;
+                            }
+                            if (Array.isArray(confirmResult.continents) && confirmResult.continents.length > 0) {
+                                resolvedContinents = confirmResult.continents;
+                            }
+                        }
+                        const chosenOption = CONTINENT_CHOICE_OPTIONS.find(opt => opt.value === resolvedContinents[0]);
+                        finalizeActivation(
+                            { ...newKeyInfo, continents: resolvedContinents },
+                            chosenOption ? chosenOption.label : resolvedContinents[0],
+                            Boolean(validation.serverManaged)
+                        );
+                    });
+                    return;
                 }
-                
-                hideAccessModal();
-                
-                // Redirect to wheel-screen after successful activation
-                setTimeout(() => {
-                    window.location.href = 'wheel-screen.html';
-                }, 1500);
+
+                const restoredOption = validation.restored && Array.isArray(newKeyInfo.continents)
+                    ? CONTINENT_CHOICE_OPTIONS.find(opt => opt.value === newKeyInfo.continents[0])
+                    : null;
+                finalizeActivation(
+                    newKeyInfo,
+                    restoredOption ? restoredOption.label : null,
+                    Boolean(validation.serverManaged)
+                );
             } catch (error) {
                 console.error('Error during key validation:', error);
                 showNotification('❌ Failed to validate key. Please try again.', 'error');
@@ -455,31 +638,62 @@ let selectedCountries = {
 let isBattling = false;
 
 // === Sound System (normalized & trimmed) ===
-// Configuration: file names present in project root, desired max playback duration (ms)
+// Configuration: battle sound files and their desired maximum playback duration.
 const soundConfig = {
-    explosion: { file: 'Big Explosion Sound Effect-[AudioTrimmer.com].mp3', maxDuration: 500 },
-    lightning: { file: 'Minecraft lightning bolt sound effect(1)-[AudioTrimmer.com].mp3', maxDuration: 2800 },
-    tsunami: { file: 'Tsunami Wave Sound Effect-[AudioTrimmer.com].mp3', maxDuration: 2000 },
-    volcano: { file: 'Volcano Eruption - Sound Effect [HD].mp3', maxDuration: 2000 },
-    dragon: { file: "Dragon's Fire Breath - Sound Effect for editing.mp3", maxDuration: 1500 },
-    storm: { file: 'Tornado - Sound Effect (HD).mp3', maxDuration: 1500 },
-    flashbang: { file: 'Deploying Flashbang.mp3', maxDuration: 2200 },
-    victory: { file: 'Victory Sound Effect (For Video Editing).mp3', maxDuration: 3500 },
-    hit: { file: 'pop-cartoon-328167.mp3', maxDuration: 350, gain: 0.35 } // quiet generic hit
+    explosion: { file: 'sound-effects/battles/Big Explosion Sound Effect-[AudioTrimmer.com].mp3', maxDuration: 500 },
+    lightning: { file: 'sound-effects/battles/Minecraft lightning bolt sound effect(1)-[AudioTrimmer.com].mp3', maxDuration: 2800 },
+    tsunami: { file: 'sound-effects/battles/Tsunami Wave Sound Effect-[AudioTrimmer.com].mp3', maxDuration: 2000 },
+    volcano: { file: 'sound-effects/battles/Volcano Eruption - Sound Effect [HD].mp3', maxDuration: 2000 },
+    dragon: { file: "sound-effects/battles/Dragon's Fire Breath - Sound Effect for editing.mp3", maxDuration: 1500 },
+    storm: { file: 'sound-effects/battles/Tornado - Sound Effect (HD).mp3', maxDuration: 1500 },
+    flashbang: { file: 'sound-effects/battles/Deploying Flashbang.mp3', maxDuration: 2200 },
+    vase: { file: 'sound-effects/battles/Vase Breaking (Sound Effect).mp3', maxDuration: 1200 },
+    victory: { file: 'sound-effects/battles/Victory Sound Effect (For Video Editing).mp3', maxDuration: 3500 },
+    hit: { file: 'sound-effects/battles/pop-cartoon-328167.mp3', maxDuration: 350 }
 };
 let audioCtx = null;
 let globalGain = null;
 let sfxBuffers = {}; // key -> { buffer, peak }
 let soundsLoaded = false;
 let pendingPlayQueue = []; // queue play requests until loaded
-const TARGET_PEAK = 0.85; // normalized target
+const TARGET_ACTIVE_RMS = 0.16;
+const MAX_NORMALIZED_PEAK = 0.92;
 let masterVolume = 0.9; // default 90%
+
+function analyzeAudioPower(audioBuffer){
+    let peak = 0;
+    let activeSquareSum = 0;
+    let activeSamples = 0;
+    const sampleStride = 2;
+    for(let channel=0; channel<audioBuffer.numberOfChannels; channel++){
+        const samples = audioBuffer.getChannelData(channel);
+        for(let index=0; index<samples.length; index+=sampleStride){
+            const absolute = Math.abs(samples[index]);
+            if(absolute > peak) peak = absolute;
+            if(absolute >= 0.01){
+                activeSquareSum += samples[index] * samples[index];
+                activeSamples++;
+            }
+        }
+    }
+    const activeRms = activeSamples ? Math.sqrt(activeSquareSum / activeSamples) : Math.max(peak, 0.001);
+    const rmsGain = TARGET_ACTIVE_RMS / Math.max(activeRms, 0.001);
+    const peakSafeGain = MAX_NORMALIZED_PEAK / Math.max(peak, 0.001);
+    return {
+        peak,
+        activeRms,
+        normalizationGain: Math.max(0.1, Math.min(3, rmsGain, peakSafeGain))
+    };
+}
 
 function initAudioContextIfNeeded(){
     if(!audioCtx){
         const storedVolume = Number.parseFloat(localStorage.getItem('battleMasterVolume'));
         if(Number.isFinite(storedVolume)) masterVolume = Math.min(1, Math.max(0, storedVolume));
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx = window.CountryBattleAudio
+            ? window.CountryBattleAudio.getContext()
+            : new (window.AudioContext || window.webkitAudioContext)();
+        if(!audioCtx) return;
         globalGain = audioCtx.createGain();
         globalGain.gain.value = masterVolume;
         globalGain.connect(audioCtx.destination);
@@ -488,6 +702,14 @@ function initAudioContextIfNeeded(){
 }
 
 async function loadAllSounds(){
+    if(window.CountryBattleAudio?.isLocalDirectorAvailable
+        && await window.CountryBattleAudio.isLocalDirectorAvailable()){
+        soundsLoaded = true;
+        setupVolumeUI();
+        pendingPlayQueue.forEach(k => playSfx(k));
+        pendingPlayQueue = [];
+        return;
+    }
     initAudioContextIfNeeded();
     const entries = Object.entries(soundConfig);
     await Promise.all(entries.map(async ([key, cfg]) => {
@@ -495,16 +717,7 @@ async function loadAllSounds(){
             const response = await fetch(cfg.file);
             const arrayBuffer = await response.arrayBuffer();
             const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
-            // compute peak amplitude across channels
-            let peak = 0;
-            for(let c=0; c<audioBuffer.numberOfChannels; c++){
-                const data = audioBuffer.getChannelData(c);
-                for(let i=0;i<data.length;i++){
-                    const v = Math.abs(data[i]);
-                    if(v > peak) peak = v;
-                }
-            }
-            sfxBuffers[key] = { buffer: audioBuffer, peak: peak || 0.001 };
+            sfxBuffers[key] = { buffer: audioBuffer, ...analyzeAudioPower(audioBuffer) };
         } catch(e){
             console.warn('Failed to load sound', key, e);
         }
@@ -522,33 +735,38 @@ async function loadAllSounds(){
     pendingPlayQueue = [];
 }
 
-function resumeAudioOnUserGesture(){
-    if(!audioCtx) return;
-    if(audioCtx.state === 'suspended') audioCtx.resume();
-}
-
-function playSfx(key){
+async function playSfx(key){
     // if not loaded yet, queue
     if(!soundsLoaded){
         pendingPlayQueue.push(key);
         return;
     }
+    const config = soundConfig[key];
+    if(config && window.CountryBattleAudio?.playLocalEffect){
+        const localPlayback = await window.CountryBattleAudio.playLocalEffect(config.file, {
+            category: 'battle',
+            maxDurationMs: config.maxDuration
+        });
+        if(localPlayback.handled) return;
+    }
     const entry = sfxBuffers[key];
     if(!entry){
         return; // silently ignore missing
     }
-    if(audioCtx && audioCtx.state === 'suspended'){
-        audioCtx.resume().catch(() => {});
+    if(window.CountryBattleAudio){
+        const canPlay = await window.CountryBattleAudio.waitUntilRunning({ prompt: true });
+        if(!canPlay) return;
+    } else if(audioCtx && audioCtx.state === 'suspended'){
+        await audioCtx.resume().catch(() => {});
+        if(audioCtx.state !== 'running') return;
     }
-    const { buffer, peak } = entry;
+    const { buffer, normalizationGain } = entry;
     const source = audioCtx.createBufferSource();
     source.buffer = buffer;
     const gainNode = audioCtx.createGain();
-    // scale relative to peak so loud sounds get reduced; keep consistent loudness
-    const scale = peak ? TARGET_PEAK / peak : 1;
-    // clamp scale (avoid extreme amplification)
-    const perSoundGain = soundConfig[key]?.gain != null ? soundConfig[key].gain : 1;
-    gainNode.gain.value = Math.min(scale * perSoundGain, 1.4);
+    // Active-RMS normalization equalizes perceived power while the peak cap
+    // prevents transient-heavy clips from clipping.
+    gainNode.gain.value = normalizationGain;
     source.connect(gainNode).connect(globalGain);
     const now = audioCtx.currentTime;
     const maxDurSec = (soundConfig[key]?.maxDuration || (buffer.duration*1000)) / 1000;
@@ -558,17 +776,16 @@ function playSfx(key){
     source.stop(now + stopTime);
 }
 
-// Register a user gesture to resume audio (to satisfy autoplay policies)
-['click','keydown','touchstart'].forEach(evt => {
-    window.addEventListener(evt, function handler(){
-        resumeAudioOnUserGesture();
-        window.removeEventListener(evt, handler, true);
-    }, true);
-});
-
 // Kick off loading after DOM ready (non-blocking)
 document.addEventListener('DOMContentLoaded', () => {
     setTimeout(loadAllSounds, 0);
+});
+window.addEventListener('pagehide', () => {
+    pendingPlayQueue.length = 0;
+    sfxBuffers = {};
+});
+window.addEventListener('pageshow', event => {
+    if (event.persisted) window.location.reload();
 });
 // === End Sound System ===
 
@@ -588,6 +805,7 @@ function setupVolumeUI(){
         if(globalGain) globalGain.gain.value = masterVolume;
         label.textContent = `${v}%`;
         localStorage.setItem('battleMasterVolume', masterVolume.toString());
+        window.CountryBattleAudio?.setMasterVolume(masterVolume);
     });
 }
 
@@ -920,6 +1138,11 @@ function updateBattleButton() {
 // Start the battle
 async function startBattle() {
     if (!selectedCountries.country1 || !selectedCountries.country2 || isBattling) return;
+    if (window.CountryBattleAudio) {
+        const canPlayAudio = await window.CountryBattleAudio.waitUntilRunning({ prompt: true });
+        if (!canPlayAudio) return;
+    }
+    configureBattleSpeedForMatch();
     
     // Check battle mode
     const battleMode = localStorage.getItem('battleMode') || 'advanced';
@@ -1004,14 +1227,12 @@ async function runSimpleBattle() {
     fighter2.style.transform = 'translate(50%, -50%)';
     fighter2.style.zIndex = '10';
     
-    // Add suspense text
-    updateCommentary(battleStartCommentaryOptions[Math.floor(Math.random() * battleStartCommentaryOptions.length)]());
+    updateCommentary('');
     
     // Wait for suspense
     await new Promise(resolve => setTimeout(resolve, 1500));
     
-    // Final phase commentary
-    updateCommentary(finalPhaseCommentaryOptions[Math.floor(Math.random() * finalPhaseCommentaryOptions.length)]());
+    updateCommentary('');
     
     // Add more suspense
     await new Promise(resolve => setTimeout(resolve, 1500));
@@ -1236,8 +1457,8 @@ function playBattleAnimation(battleDuration = 10) {
         fighter2.classList.add('fighting');
 
         
-        // Randomized start commentary
-        updateCommentary(battleStartCommentaryOptions[Math.floor(Math.random() * battleStartCommentaryOptions.length)]());
+        // Keep the arena caption focused on the current attack only.
+        updateCommentary('');
 
         const availableAttacks = {
             [selectedCountries.country1]: [...continentCountries[selectedCountries.country1].attacks],
@@ -1249,14 +1470,14 @@ function playBattleAnimation(battleDuration = 10) {
         const currentSpeed = battleSpeed.settings[battleSpeed.current];
         const maxAttacks = Math.floor(battleDuration * 1000 / currentSpeed.attackInterval);
         
-        const attackInterval = setInterval(() => {
+        let attackInterval = null;
+        const performAttack = () => {
              attackCount++;
             
             if (attackCount > maxAttacks) {
                 clearInterval(attackInterval);
                 
-                // Final phase - hide countries dramatically with random sarcastic line
-                updateCommentary(finalPhaseCommentaryOptions[Math.floor(Math.random() * finalPhaseCommentaryOptions.length)]());
+                updateCommentary('');
                 
                 fighter1.style.transition = 'all 1s ease-out';
                 fighter2.style.transition = 'all 1s ease-out';
@@ -1308,6 +1529,8 @@ function playBattleAnimation(battleDuration = 10) {
             const attackLabel = `<strong>${stripEmojis(attack) || attack}</strong>`;
 
             // Commentary always shows the attack (plain text)
+            /* Historical commentary variants intentionally disabled. Long
+               automatic runs should render only the attack name.
             const commentaryOptions = [
                 `${attacker} uses ${attackLabel}.`,
                 `${attacker} attacks with ${attackLabel}.`,
@@ -1326,10 +1549,15 @@ function playBattleAnimation(battleDuration = 10) {
                 `Critical strike! ${attacker}'s ${attackLabel} lands clean.`
             ];
 
-            updateCommentary(commentaryOptions[Math.floor(Math.random() * commentaryOptions.length)]);
+            */
+            updateCommentary(attackLabel);
             showAttackAnimation(attack, attacker);
             
-        }, currentSpeed.attackInterval);
+        };
+        // The first country-ball attack now starts immediately. Previously the
+        // first interval tick made its visual and sound feel about two seconds late.
+        attackInterval = setInterval(performAttack, currentSpeed.attackInterval);
+        performAttack();
     });
 }
 
@@ -1445,31 +1673,28 @@ function triggerEnhancedEffect(attack, fromLeft) {
     ensureBattleEffectStyles();
     const a = attack.toLowerCase();
     if (/tsunami|flood|wave|monsoon|sea level/.test(a)) {
-        playSfx('tsunami');
         createTsunamiEffect(fromLeft);
         return true;
     } else if (/volcanic|eruption|lava/.test(a)) {
-        playSfx('volcano');
         createVolcanoEffect(fromLeft);
         return true;
+    } else if (/glass|shatter|ceramic|pottery|vase/.test(a)) {
+        createExplosionEffect(centerPoint(fromLeft), 'vase');
+        return true;
     } else if (/explosion|bomb|nuclear|blast|detonation/.test(a)) {
-        // flashbang style for sudden intense events
-        playSfx('flashbang');
-        createExplosionEffect(centerPoint(fromLeft));
+        const explosiveSound = Math.random() < 0.5 ? 'explosion' : 'flashbang';
+        createExplosionEffect(centerPoint(fromLeft), explosiveSound);
         return true;
     } else if (/lightning|electric|thunder|shock/.test(a)) {
-        playSfx('lightning');
         createLightningEffect(fromLeft);
         return true;
     } else if (/smog|gas|cloud|smoke/.test(a)) {
         createSmogEffect(fromLeft); // no specific sound file provided
         return true;
     } else if (/storm|typhoon|cyclone|wind/.test(a)) {
-        playSfx('storm');
         createStormEffect(fromLeft);
         return true;
     } else if (/dragon breath|dragon/.test(a)) {
-        playSfx('dragon');
         createDragonBreath(fromLeft);
         return true;
     }
@@ -1566,8 +1791,8 @@ function createTsunamiEffect(fromLeft){
     setTimeout(()=>overlay && overlay.remove(), 1700);
 }
 
-function createExplosionEffect(point){
-    playSfx('explosion');
+function createExplosionEffect(point, soundKey='explosion'){
+    playSfx(soundKey);
     const container = document.getElementById('battle-effects');
     // legacy localized explosion
     const core = document.createElement('div');
@@ -1794,7 +2019,8 @@ function seeBattleOnMap() {
     }
     localStorage.setItem('countryBattleRoyale_mapMode', 'resolution');
     if (isTrialMode()) setTrialSequenceStep('territory');
-    window.location.href = 'map-screen.html';
+    if (isAutoBattleRoyale() || isTrialMode()) window.location.replace('map-screen.html');
+    else window.location.href = 'map-screen.html';
 }
 
 // Show battle results
@@ -1843,27 +2069,22 @@ function showBattleResults(winner, loser, percentages, battleRandom) {
     });
 }
 
-// Update commentary text with fade
+// Update the attack caption immediately. Avoid queued fade timers during long
+// automatic runs; they retained stale strings and eventually fell behind.
 function updateCommentary(text) {
     const commentary = document.getElementById('commentary');
     if (!commentary) return;
     // If empty or falsy text, fade out and hide the container
     if (!text) {
-        commentary.style.opacity = '0';
-        setTimeout(() => {
-            commentary.innerHTML = ''; // <--- Change this to innerHTML
-            commentary.style.display = 'none';
-        }, 300);
+        commentary.innerHTML = '';
+        commentary.style.display = 'none';
         return;
     }
 
     // Ensure container is visible when setting text
     commentary.style.display = '';
-    commentary.style.opacity = '0';
-    setTimeout(() => {
-        commentary.innerHTML = text; // <--- Change this to innerHTML
-        commentary.style.opacity = '1';
-    }, 300);
+    commentary.innerHTML = text;
+    commentary.style.opacity = '1';
 }
 
 // Helper: animate fighter style changes with promise

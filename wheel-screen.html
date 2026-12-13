@@ -11,6 +11,7 @@
     <div id="accessKeyModal" class="access-modal">
         <div class="access-modal-content">
             <button class="access-modal-close" id="accessModalClose" style="display:none;">×</button>
+            <div id="accessMainView">
             <h2>Choose Your Access Tier</h2>
             <p>Select a tier that matches your needs</p>
             
@@ -65,6 +66,18 @@
             </div>
             
             <p class="coffee-hint">💡 After purchase, join my discord server and send me a message to receive your key.</p>
+            </div>
+
+            <!-- Continent Choice Step (for STANDARD_CHOICE keys) -->
+            <div id="continentChoiceView" class="continent-choice-panel" style="display:none;">
+                <h2>🌍 Choose Your Continent</h2>
+                <p class="continent-choice-subtitle">Your key unlocks <strong>1 region</strong>. Pick which one you want to activate — this choice will be saved for this key.</p>
+                <div id="continentChoiceGrid" class="continent-choice-grid"></div>
+                <div class="continent-choice-actions">
+                    <button id="cancelContinentChoice" type="button" class="access-btn access-btn-secondary">Back</button>
+                    <button id="confirmContinentChoice" type="button" class="access-btn access-btn-primary" disabled>Unlock Selected Region</button>
+                </div>
+            </div>
         </div>
     </div>
     
@@ -124,7 +137,8 @@
         
         .footer-hint{font-size:.65rem;opacity:.65;font-family:'Orbitron',sans-serif;text-transform:uppercase;letter-spacing:.6px;margin-top:10px;}
         .screen-switch{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);} /* override for centering */
-        .continent-selector{position:fixed;top:20px;left:20px;z-index:100;background:rgba(0,20,40,0.9);border:2px solid rgba(255,215,0,0.5);border-radius:12px;padding:12px 16px;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,0.6);}
+        .continent-control-stack{position:fixed;top:20px;left:20px;z-index:100;display:flex;flex-direction:column;align-items:stretch;gap:9px;}
+        .continent-selector{position:static;background:rgba(0,20,40,0.9);border:2px solid rgba(255,215,0,0.5);border-radius:12px;padding:12px 16px;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,0.6);}
         .continent-selector label{display:block;font-size:0.75rem;color:#ffd700;font-family:'Orbitron',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;}
         .continent-selector select{background:rgba(0,40,80,0.8);color:#e6f6ff;border:1px solid rgba(255,215,0,0.3);border-radius:6px;padding:8px 12px;font-family:'Roboto Mono',monospace;font-size:0.85rem;cursor:pointer;outline:none;transition:all 0.2s;}
         .continent-selector select:hover{border-color:rgba(255,215,0,0.6);background:rgba(0,50,100,0.9);}
@@ -146,21 +160,27 @@
         .changelog-item strong{color:#3498db;display:block;margin-bottom:5px;}
         .changelog-item p{color:#e6f6ff;font-size:0.9rem;margin:0;}
         .changelogs-btn,.changelogs-modal{display:none!important;}
-        .wheel-mute-btn{position:fixed;right:18px;bottom:76px;z-index:6100;padding:9px 13px;border:1px solid rgba(255,215,0,.55);border-radius:10px;color:#ffeaa7;background:rgba(4,25,42,.9);font:800 .64rem 'Orbitron',sans-serif;cursor:pointer;}
-        .wheel-mute-btn[aria-pressed="true"]{color:#fff;background:rgba(170,48,48,.9);border-color:#ff8f80;}
-        .auto-mode-btn{position:fixed;top:20px;right:20px;z-index:120;padding:13px 18px;border:2px solid rgba(255,215,0,.65);border-radius:14px;color:#e8faff;background:linear-gradient(135deg,rgba(7,43,61,.97),rgba(17,91,92,.96));box-shadow:0 8px 24px rgba(0,0,0,.35);font:800 .72rem 'Orbitron',sans-serif;cursor:pointer;}
-        .auto-mode-btn[aria-pressed="true"]{color:#102109;border-color:#92ff96;background:linear-gradient(135deg,#8ff39b,#35c97a);box-shadow:0 8px 25px rgba(41,213,120,.36);}
+        .auto-mode-menu{position:fixed;top:20px;right:20px;z-index:120;width:235px;color:#e8faff;background:linear-gradient(135deg,rgba(7,43,61,.98),rgba(17,91,92,.97));border:2px solid rgba(255,215,0,.65);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:'Orbitron',sans-serif;overflow:hidden;}
+        .auto-mode-menu summary{padding:11px 14px;list-style:none;font-size:.65rem;font-weight:800;cursor:pointer;user-select:none;}
+        .auto-mode-menu summary::-webkit-details-marker{display:none;}
+        .auto-mode-options{display:grid;gap:7px;padding:0 9px 9px;border-top:1px solid rgba(255,255,255,.14);}
+        .auto-mode-options .auto-mode-btn{margin-top:8px;padding:8px 10px;border:1px solid rgba(255,215,0,.55);border-radius:9px;color:#e8faff;background:#082b3c;font:800 .58rem 'Orbitron',sans-serif;cursor:pointer;}
+        .auto-mode-options .auto-mode-btn[aria-pressed="true"]{color:#102109;border-color:#92ff96;background:linear-gradient(135deg,#8ff39b,#35c97a);}
+        .continent-control-stack > .remove-country-btn{position:static;width:100%;padding:9px 10px;font-size:.66rem;border-radius:10px;}
+        body.trial-mode .auto-mode-menu{top:76px;right:20px;}
         @media(max-width:600px){
             #removeCountryBtn{display:none!important;}
-            .auto-mode-btn{top:8px;right:8px;max-width:155px;padding:10px 9px;font-size:.54rem;line-height:1.25;}
-            .continent-selector{top:8px;left:8px;max-width:130px;padding:9px 8px;}
+            .auto-mode-menu{top:8px;right:8px;width:175px;}
+            .auto-mode-menu summary{padding:10px 9px;font-size:.54rem;line-height:1.25;}
+            body.trial-mode .auto-mode-menu{top:62px;right:8px;}
+            .continent-control-stack{top:8px;left:8px;max-width:130px;gap:6px;}
+            .continent-selector{max-width:130px;padding:9px 8px;}
             .continent-selector label{font-size:.58rem;}
             .continent-selector select{width:100%;padding:7px 8px;font-size:.68rem;}
             .continent-info,.upgrade-btn{display:none!important;}
             .wheel-wrapper{margin-top:68px;gap:10px;}
             .wheel-row{gap:8px;}
             .flag-preview{width:92px;height:92px;}
-            .wheel-mute-btn{right:55px;bottom:61px;padding:8px 10px;font-size:.56rem;}
         }
 
         .continent-selector select:focus{border-color:#ffd700;box-shadow:0 0 8px rgba(255,215,0,0.4);}
@@ -176,18 +196,24 @@
     </style>
 </head>
 <body>
-    <div class="continent-selector">
-        <label for="continent-select">Select Continent:</label>
-        <select id="continent-select">
-            <!-- Options will be populated by JavaScript based on access -->
-        </select>
-        <div id="continentInfo" class="continent-info" style="display:none;"></div>
-        <button id="upgradeBtn" class="upgrade-btn" style="display:none;">🚀 Get Ultimate Access</button>
+    <div class="continent-control-stack">
+        <div class="continent-selector">
+            <label for="continent-select">Select Continent:</label>
+            <select id="continent-select">
+                <!-- Options will be populated by JavaScript based on access -->
+            </select>
+            <div id="continentInfo" class="continent-info" style="display:none;"></div>
+            <button id="upgradeBtn" class="upgrade-btn" style="display:none;">🚀 Get Ultimate Access</button>
+        </div>
+        <button id="removeCountryBtn" class="remove-country-btn">🗑️ Remove Country</button>
     </div>
 
-    <button id="autoModeBtn" class="auto-mode-btn" type="button" aria-pressed="false">▶ Auto Battle Royale: OFF</button>
-    <button id="removeCountryBtn" class="remove-country-btn" style="position:fixed;top:78px;right:20px;z-index:100;">🗑️ Remove Country</button>
-
+    <details id="autoModeMenu" class="auto-mode-menu">
+        <summary id="autoModeSummary">▶ Auto Battle Royale: OFF</summary>
+        <div class="auto-mode-options">
+            <button id="autoModeBtn" class="auto-mode-btn" type="button" aria-pressed="false">Turn Auto Mode On</button>
+        </div>
+    </details>
     <div class="wheel-wrapper">
         <div class="countries-counter" id="countriesCounter" style="font-family:'Orbitron',sans-serif;font-size:0.9rem;color:#ffd700;margin-bottom:10px;text-align:center;letter-spacing:0.5px;">🌍 <span id="countryCount">0</span> Countries Remaining</div>
     <div class="wheel-container">
@@ -221,8 +247,6 @@
             </div>
         </section>
     </div>
-    <button id="wheel-mute-btn" class="wheel-mute-btn" type="button" aria-pressed="false">Mute Wheel</button>
-
     <div class="screen-switch">
         <button class="switch-btn active" disabled>Country Wheel</button>
         <button class="switch-btn" onclick="window.location.href='arrow-screen.html'">Arrow Spinner →</button>
@@ -232,10 +256,12 @@
 
     <div class="sound-control-floating" id="sound-control" style="display:none;">
         <span>🔊</span>
+        <strong class="sound-kind">Master Audio</strong>
         <input type="range" id="master-volume" min="0" max="100" value="90">
         <span class="vol-value" id="vol-value">90%</span>
     </div>
     <script src="countries.js"></script>
+    <script src="audio-unlock.js"></script>
     <script>
     // ========== ACCESS CONTROL SYSTEM ==========
     const ACCESS_KEY_STORAGE = 'countryBattleRoyale_accessKey';
@@ -243,17 +269,21 @@
     const USED_KEYS_STORAGE = 'countryBattleRoyale_usedKeys';
     
     // Function to validate access key with server
-    async function validateAccessKey(key) {
+    async function validateAccessKey(key, chosenContinent = null) {
         try {
             const usedKeysStr = localStorage.getItem(USED_KEYS_STORAGE) || '';
             const usedKeys = usedKeysStr ? usedKeysStr.split(',').map(k => k.trim()).filter(k => k) : [];
+            const payload = { key, usedKeys };
+            if (chosenContinent) {
+                payload.chosenContinent = chosenContinent;
+            }
             
             const response = await fetch('/.netlify/functions/validateKey', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ key, usedKeys }),
+                body: JSON.stringify(payload),
             });
 
             if (!response.ok) {
@@ -435,7 +465,105 @@
         return accessInfo.continents.includes(continent);
     }
     
+    const CONTINENT_CHOICE_OPTIONS = [
+        { value: 'americas', label: 'Americas', icon: '🌎' },
+        { value: 'europe', label: 'Europe', icon: '🌍' },
+        { value: 'asia_australia', label: 'Asia + Australia', icon: '🌏' },
+        { value: 'africa', label: 'Africa', icon: '🌍' },
+        { value: 'all', label: 'Worldwide', icon: '🌐' }
+    ];
+
+    function resetContinentChoiceView() {
+        const mainView = document.getElementById('accessMainView');
+        const choiceView = document.getElementById('continentChoiceView');
+        if (mainView) mainView.style.display = '';
+        if (choiceView) choiceView.style.display = 'none';
+    }
+
+    function openContinentChoiceStep(availableContinents, onConfirm) {
+        const mainView = document.getElementById('accessMainView');
+        const choiceView = document.getElementById('continentChoiceView');
+        const grid = document.getElementById('continentChoiceGrid');
+        const confirmBtn = document.getElementById('confirmContinentChoice');
+        const cancelBtn = document.getElementById('cancelContinentChoice');
+
+        if (!mainView || !choiceView || !grid || !confirmBtn || !cancelBtn) return;
+
+        const currentAccess = getAccessInfo();
+        const ownedContinents = (currentAccess && currentAccess.tier === 'STANDARD' && Array.isArray(currentAccess.continents))
+            ? currentAccess.continents
+            : [];
+        const allowedSet = Array.isArray(availableContinents) && availableContinents.length > 0
+            ? new Set(availableContinents)
+            : null;
+
+        let selectedContinent = null;
+        grid.innerHTML = '';
+
+        const newConfirmBtn = confirmBtn.cloneNode(true);
+        confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+        newConfirmBtn.disabled = true;
+        newConfirmBtn.textContent = 'Unlock Selected Region';
+
+        const newCancelBtn = cancelBtn.cloneNode(true);
+        cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+
+        CONTINENT_CHOICE_OPTIONS.forEach(opt => {
+            if (allowedSet && !allowedSet.has(opt.value)) return;
+            const alreadyOwned = ownedContinents.includes(opt.value);
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'continent-choice-card';
+            card.dataset.continent = opt.value;
+            card.disabled = alreadyOwned;
+            card.innerHTML = `
+                <span class="continent-choice-icon">${opt.icon}</span>
+                <span>${opt.label}</span>
+                <span class="continent-choice-status">${alreadyOwned ? '✅ Already unlocked' : 'Click to select'}</span>
+            `;
+
+            if (!alreadyOwned) {
+                card.addEventListener('click', () => {
+                    grid.querySelectorAll('.continent-choice-card').forEach(el => {
+                        el.classList.remove('selected');
+                        const statusEl = el.querySelector('.continent-choice-status');
+                        if (statusEl && !el.disabled) statusEl.textContent = 'Click to select';
+                    });
+                    card.classList.add('selected');
+                    const statusEl = card.querySelector('.continent-choice-status');
+                    if (statusEl) statusEl.textContent = 'Selected';
+                    selectedContinent = opt.value;
+                    newConfirmBtn.disabled = false;
+                    newConfirmBtn.textContent = `Unlock ${opt.label}`;
+                });
+            }
+
+            grid.appendChild(card);
+        });
+
+        newCancelBtn.addEventListener('click', () => {
+            resetContinentChoiceView();
+        });
+
+        newConfirmBtn.addEventListener('click', async () => {
+            if (!selectedContinent) return;
+            newConfirmBtn.disabled = true;
+            const prevText = newConfirmBtn.textContent;
+            newConfirmBtn.textContent = 'Activating...';
+            try {
+                await onConfirm(selectedContinent);
+            } finally {
+                newConfirmBtn.disabled = false;
+                newConfirmBtn.textContent = prevText;
+            }
+        });
+
+        mainView.style.display = 'none';
+        choiceView.style.display = 'block';
+    }
+
     function showAccessModal() {
+        resetContinentChoiceView();
         const modal = document.getElementById('accessKeyModal');
         if (modal) {
             modal.classList.add('active');
@@ -444,6 +572,7 @@
     }
     
     function hideAccessModal() {
+        resetContinentChoiceView();
         const modal = document.getElementById('accessKeyModal');
         if (modal) {
             modal.classList.remove('active');
@@ -535,56 +664,112 @@ async function initWheelAccessKeySystem() {
                 
                 const existingKey = localStorage.getItem(ACCESS_KEY_STORAGE);
                 const existingTier = localStorage.getItem(ACCESS_TIER_STORAGE);
-                
-                // Mark the key as used
-                markKeyAsUsed(enteredKey);
-                
-                // Disable trial mode when activating a paid key
-                if (isTrialMode()) {
-                    localStorage.removeItem('countryBattleRoyale_trialMode');
-                    localStorage.removeItem('countryBattleRoyale_trialBattles');
-                    localStorage.removeItem('countryBattleRoyale_trialDate');
-                    localStorage.removeItem('countryBattleRoyale_trialSequence');
-                    localStorage.removeItem('countryBattleRoyale_trialCountry1');
-                    localStorage.removeItem('countryBattleRoyale_trialCountry2');
+
+                if (existingKey && existingTier === 'ULTIMATE' && newKeyInfo.tier !== 'ULTIMATE') {
+                    showNotification('\u2139\ufe0f You already have Ultimate Access.', 'info');
+                    accessInput.value = '';
+                    hideAccessModal();
+                    return;
                 }
-                
-                // Handle multiple keys or upgrade
-                if (existingKey && existingTier) {
-                    // If new key is Ultimate, upgrade/replace
-                    if (newKeyInfo.tier === 'ULTIMATE') {
+
+                const finalizeActivation = (finalKeyInfo, chosenLabel = null, isServerManaged = false) => {
+                    // Mark static keys as used locally; server-managed keys enforce locking on the server
+                    if (!isServerManaged) {
+                        markKeyAsUsed(enteredKey);
+                    }
+                    
+                    // Disable trial mode when activating a paid key
+                    if (isTrialMode()) {
+                        localStorage.removeItem('countryBattleRoyale_trialMode');
+                        localStorage.removeItem('countryBattleRoyale_trialBattles');
+                        localStorage.removeItem('countryBattleRoyale_trialDate');
+                        localStorage.removeItem('countryBattleRoyale_trialSequence');
+                        localStorage.removeItem('countryBattleRoyale_trialCountry1');
+                        localStorage.removeItem('countryBattleRoyale_trialCountry2');
+                    }
+                    
+                    // Handle multiple keys or upgrade
+                    if (existingKey && existingTier) {
+                        // If new key is Ultimate, upgrade/replace
+                        if (finalKeyInfo.tier === 'ULTIMATE') {
+                            localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
+                            localStorage.setItem(ACCESS_TIER_STORAGE, finalKeyInfo.tier);
+                            localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(finalKeyInfo.continents));
+                            localStorage.removeItem('countryBattleRoyale_additionalContinents');
+                            showNotification('\u2705 Upgraded to Ultimate Access! Reloading...', 'success');
+                        }
+                        // If both are Standard, accumulate continents
+                        else if (existingTier === 'STANDARD' && finalKeyInfo.tier === 'STANDARD') {
+                            const currentAccess = getAccessInfo();
+                            const existingContinents = (currentAccess && Array.isArray(currentAccess.continents))
+                                ? currentAccess.continents
+                                : JSON.parse(localStorage.getItem('countryBattleRoyale_continents') || '[]');
+                            const combinedContinents = [...new Set([...existingContinents, ...finalKeyInfo.continents])];
+                            localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
+                            localStorage.setItem(ACCESS_TIER_STORAGE, 'STANDARD');
+                            localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(combinedContinents));
+                            localStorage.setItem('countryBattleRoyale_additionalContinents', JSON.stringify(combinedContinents));
+                            if (finalKeyInfo.continents[0]) {
+                                localStorage.setItem('selectedContinent', finalKeyInfo.continents[0]);
+                            }
+                            showNotification(
+                                chosenLabel
+                                    ? `\u2705 ${chosenLabel} unlocked! Reloading...`
+                                    : '\u2705 Access key added! Reloading...',
+                                'success'
+                            );
+                        }
+                    } else {
+                        // First key activation
                         localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
-                        localStorage.setItem(ACCESS_TIER_STORAGE, newKeyInfo.tier);
-                        localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(newKeyInfo.continents));
-                        localStorage.removeItem('countryBattleRoyale_additionalContinents');
-                        showNotification('\u2705 Upgraded to Ultimate Access! Reloading...', 'success');
+                        localStorage.setItem(ACCESS_TIER_STORAGE, finalKeyInfo.tier);
+                        localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(finalKeyInfo.continents));
+                        if (finalKeyInfo.continents[0]) {
+                            localStorage.setItem('selectedContinent', finalKeyInfo.continents[0]);
+                        }
+                        showNotification(
+                            chosenLabel
+                                ? `\u2705 ${chosenLabel} unlocked! Reloading...`
+                                : '\u2705 Access activated! Reloading...',
+                            'success'
+                        );
                     }
-                    // If both are Standard, accumulate continents
-                    else if (existingTier === 'STANDARD' && newKeyInfo.tier === 'STANDARD') {
-                        const existingContinents = JSON.parse(localStorage.getItem('countryBattleRoyale_continents') || '[]');
-                        const combinedContinents = [...new Set([...existingContinents, ...newKeyInfo.continents])];
-                        localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
-                        localStorage.setItem(ACCESS_TIER_STORAGE, 'STANDARD');
-                        localStorage.setItem('countryBattleRoyale_additionalContinents', JSON.stringify(combinedContinents));
-                        showNotification('\u2705 Access key added! Reloading...', 'success');
-                    }
-                    // If existing is Ultimate, inform user
-                    else if (existingTier === 'ULTIMATE') {
-                        showNotification('\u2139\ufe0f You already have Ultimate Access.', 'info');
-                        accessInput.value = '';
-                        hideAccessModal();
-                        return;
-                    }
-                } else {
-                    // First key activation
-                    localStorage.setItem(ACCESS_KEY_STORAGE, enteredKey);
-                    localStorage.setItem(ACCESS_TIER_STORAGE, newKeyInfo.tier);
-                    localStorage.setItem('countryBattleRoyale_continents', JSON.stringify(newKeyInfo.continents));
-                    showNotification('\u2705 Access activated! Reloading...', 'success');
+                    
+                    hideAccessModal();
+                    setTimeout(() => location.reload(), 1500);
+                };
+
+                if (validation.requiresContinentChoice) {
+                    openContinentChoiceStep(validation.availableContinents, async (chosenContinent) => {
+                        let resolvedContinents = [chosenContinent];
+                        if (validation.serverManaged) {
+                            const confirmResult = await validateAccessKey(enteredKey, chosenContinent);
+                            if (!confirmResult.valid) {
+                                showNotification(`\u274c ${confirmResult.message || 'Could not save continent choice.'}`, 'error');
+                                return;
+                            }
+                            if (Array.isArray(confirmResult.continents) && confirmResult.continents.length > 0) {
+                                resolvedContinents = confirmResult.continents;
+                            }
+                        }
+                        const chosenOption = CONTINENT_CHOICE_OPTIONS.find(opt => opt.value === resolvedContinents[0]);
+                        finalizeActivation(
+                            { ...newKeyInfo, continents: resolvedContinents },
+                            chosenOption ? chosenOption.label : resolvedContinents[0],
+                            Boolean(validation.serverManaged)
+                        );
+                    });
+                    return;
                 }
-                
-                hideAccessModal();
-                setTimeout(() => location.reload(), 1500);
+
+                const restoredOption = validation.restored && Array.isArray(newKeyInfo.continents)
+                    ? CONTINENT_CHOICE_OPTIONS.find(opt => opt.value === newKeyInfo.continents[0])
+                    : null;
+                finalizeActivation(
+                    newKeyInfo,
+                    restoredOption ? restoredOption.label : null,
+                    Boolean(validation.serverManaged)
+                );
             } catch (error) {
                 console.error('Error during key validation:', error);
                 showNotification('\u274c Failed to validate key. Please try again.', 'error');
@@ -760,6 +945,7 @@ async function initWheelAccessKeySystem() {
     
     // Trial mode enforcement: disable continent selector and navigation buttons
     if (isTrialMode()) {
+        document.body.classList.add('trial-mode');
         // Check if they have battles remaining
         if (!hasTrialBattlesRemaining()) {
             showTrialLimitMessage();
@@ -800,6 +986,7 @@ async function initWheelAccessKeySystem() {
         
         // Add trial info banner
         const trialInfo = document.createElement('div');
+        trialInfo.className = 'trial-mode-banner';
         trialInfo.style.cssText = `
             position: fixed;
             top: 20px;
@@ -820,20 +1007,10 @@ async function initWheelAccessKeySystem() {
         document.body.appendChild(trialInfo);
     }
     
-    // ========== WHEEL SOUND SYSTEM ==========
-    // Unified wheel spin sound system tied to global master volume (battleMasterVolume)
-    const WHEEL_SOUND_FILE = 'Lucky wheel spin sound effect.mp3';
-    let wheelAudioCtx=null,wheelBuffer=null,wheelGainNode=null, masterVolume=0.9;
-    let wheelMuted=localStorage.getItem('countryBattleRoyale_wheelMuted')==='true';
-    // migrate old wheelVolume key if present
-    (function migrate(){const old=localStorage.getItem('wheelVolume');if(old && !localStorage.getItem('battleMasterVolume')){localStorage.setItem('battleMasterVolume',old);} })();
-    function loadMasterVolume(){const stored=localStorage.getItem('battleMasterVolume');if(stored!==null){const v=parseFloat(stored); if(!isNaN(v)) masterVolume=v;}}
-    function applyWheelMute(){if(wheelGainNode) wheelGainNode.gain.value=wheelMuted?0:masterVolume;const button=document.getElementById('wheel-mute-btn');if(button){button.setAttribute('aria-pressed',String(wheelMuted));button.textContent=wheelMuted?'Unmute Wheel':'Mute Wheel';}}
-    function resumeWheelAudio(){if(wheelAudioCtx&&wheelAudioCtx.state==='suspended')wheelAudioCtx.resume().catch(()=>{});}
-    function initWheelAudio(){if(wheelAudioCtx){resumeWheelAudio();return;}loadMasterVolume();wheelAudioCtx=new (window.AudioContext||window.webkitAudioContext)();wheelGainNode=wheelAudioCtx.createGain();wheelGainNode.gain.value=wheelMuted?0:masterVolume;wheelGainNode.connect(wheelAudioCtx.destination);resumeWheelAudio();fetch(WHEEL_SOUND_FILE).then(r=>r.arrayBuffer()).then(ab=>wheelAudioCtx.decodeAudioData(ab)).then(buf=>{wheelBuffer=buf;resumeWheelAudio();}).catch(()=>{});}
-    function playWheelSound(durationMs){if(wheelMuted||!wheelAudioCtx||!wheelBuffer) return;if(wheelAudioCtx.state==='suspended')wheelAudioCtx.resume().catch(()=>{});const src=wheelAudioCtx.createBufferSource();src.buffer=wheelBuffer;src.connect(wheelGainNode);const now=wheelAudioCtx.currentTime;const natural=wheelBuffer.duration;const targetSec=durationMs/1000;src.playbackRate.value=Math.max(0.4,Math.min(2.2,natural/targetSec));src.start(now);src.stop(now+targetSec+0.2);}
-    function setupUnifiedVolumeUI(){const wrap=document.getElementById('sound-control');const slider=document.getElementById('master-volume');const label=document.getElementById('vol-value');if(!wrap||!slider||!label)return;loadMasterVolume();wrap.style.display='flex';slider.value=Math.round(masterVolume*100);label.textContent=slider.value+'%';slider.addEventListener('input',()=>{const v=parseInt(slider.value,10);masterVolume=Math.min(Math.max(v,0),100)/100;label.textContent=v+'%';localStorage.setItem('battleMasterVolume',masterVolume.toString());applyWheelMute();});}
-    document.addEventListener('DOMContentLoaded',()=>{setupUnifiedVolumeUI();applyWheelMute();const muteButton=document.getElementById('wheel-mute-btn');if(muteButton)muteButton.addEventListener('click',()=>{wheelMuted=!wheelMuted;localStorage.setItem('countryBattleRoyale_wheelMuted',String(wheelMuted));applyWheelMute();});['click','keydown','touchstart'].forEach(evt=>{window.addEventListener(evt,function handler(){initWheelAudio();resumeWheelAudio();window.removeEventListener(evt,handler,true);},true);});window.addEventListener('pageshow',resumeWheelAudio);window.addEventListener('focus',resumeWheelAudio);document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeWheelAudio();});initWheelAudio();});
+    // The wheel is intentionally silent. This control only stores the master
+    // volume used by the attack map and battle arena.
+    function setupUnifiedVolumeUI(){const wrap=document.getElementById('sound-control');const slider=document.getElementById('master-volume');const label=document.getElementById('vol-value');if(!wrap||!slider||!label)return;const stored=Number.parseFloat(localStorage.getItem('battleMasterVolume'));const masterVolume=Number.isFinite(stored)?Math.min(1,Math.max(0,stored)):.9;wrap.style.display='flex';slider.value=Math.round(masterVolume*100);label.textContent=slider.value+'%';slider.addEventListener('input',()=>{const value=Math.min(100,Math.max(0,parseInt(slider.value,10)||0));label.textContent=value+'%';localStorage.setItem('battleMasterVolume',String(value/100));window.CountryBattleAudio?.setMasterVolume(value/100);});}
+    document.addEventListener('DOMContentLoaded',setupUnifiedVolumeUI);
     
     // ========== WHEEL INITIALIZATION (only if access granted) ==========
     if (hasAccess) {
@@ -926,31 +1103,38 @@ function resizeForViewport(){
     }
     function drawWheel(){ctx.clearRect(0,0,canvas.width,canvas.height);if(!activeCountries.length){ctx.fillStyle='#fff';ctx.font='20px Orbitron';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('No Active Countries',radius,radius);return;}if(staticDirty||!staticWheelCanvas) buildStaticWheel();ctx.save();ctx.translate(radius,radius);ctx.rotate(currentRotation);ctx.drawImage(staticWheelCanvas,-radius,-radius);ctx.restore();}
     function easeOutQuint(t){ return 1 - Math.pow(1 - t, 5); }
-    function spinWheel(){if(spinning||!activeCountries.length)return;spinning=true;document.getElementById('wheelResult').textContent='Spinning...';palette=buildPalette(activeCountries.length||1);staticDirty=true;buildStaticWheel();const fullRot=Math.floor(Math.random()*5)+8;const slice=Math.PI*2/activeCountries.length;const index=Math.floor(Math.random()*activeCountries.length);const indicator_angle=Math.PI*1.5;let desired_rotation=(indicator_angle-(index*slice+slice/2))%(Math.PI*2);desired_rotation=(desired_rotation+Math.PI*2)%(Math.PI*2);const total_spin=fullRot*Math.PI*2+((desired_rotation-currentRotation+Math.PI*2)%(Math.PI*2));const target=currentRotation+total_spin;const dur=4800+Math.random()*800;playWheelSound(dur);const start=performance.now();const startRot=currentRotation;function anim(ts){const prog=Math.min((ts-start)/dur,1);const eased=easeOutQuint(prog);currentRotation=startRot+(target-startRot)*eased;drawWheel();if(prog<1){requestAnimationFrame(anim);}else{currentRotation=target%(Math.PI*2);finalizeSelection();spinning=false;}}requestAnimationFrame(anim);} 
-    function finalizeSelection(){if(!activeCountries.length)return;const slice=Math.PI*2/activeCountries.length;const normalized=(Math.PI*1.5-currentRotation+Math.PI*2)%(Math.PI*2);const index=Math.floor(normalized/slice)%activeCountries.length;const chosen=activeCountries[index];localStorage.setItem('wheelSelectedCountry',chosen);localStorage.removeItem('countryBattleRoyale_mapSelection');localStorage.removeItem('countryBattleRoyale_attackBearing');localStorage.removeItem('countryBattleRoyale_arrowPng');localStorage.removeItem('countryBattleRoyale_attackReady');const resultBox=document.getElementById('wheelResult');resultBox.textContent='Chosen: '+chosen;const flag=continentCountries[chosen]?.flag;const flagPrev=document.getElementById('flagPreview');if(flag){flagPrev.style.backgroundImage=`url(${flag})`;flagPrev.style.backgroundSize='110% 110%';flagPrev.style.backgroundPosition='center';flagPrev.style.display='block';}
+    function spinWheel(){if(spinning||!activeCountries.length)return;spinning=true;document.getElementById('wheelResult').textContent='Spinning...';palette=buildPalette(activeCountries.length||1);staticDirty=true;buildStaticWheel();const fullRot=Math.floor(Math.random()*5)+8;const slice=Math.PI*2/activeCountries.length;const index=Math.floor(Math.random()*activeCountries.length);const indicator_angle=Math.PI*1.5;let desired_rotation=(indicator_angle-(index*slice+slice/2))%(Math.PI*2);desired_rotation=(desired_rotation+Math.PI*2)%(Math.PI*2);const total_spin=fullRot*Math.PI*2+((desired_rotation-currentRotation+Math.PI*2)%(Math.PI*2));const target=currentRotation+total_spin;const dur=4800+Math.random()*800;const start=performance.now();const startRot=currentRotation;function anim(ts){const prog=Math.min((ts-start)/dur,1);const eased=easeOutQuint(prog);currentRotation=startRot+(target-startRot)*eased;drawWheel();if(prog<1){requestAnimationFrame(anim);}else{currentRotation=target%(Math.PI*2);finalizeSelection();spinning=false;}}requestAnimationFrame(anim);}
+    function finalizeSelection(){if(!activeCountries.length)return;const slice=Math.PI*2/activeCountries.length;const normalized=(Math.PI*1.5-currentRotation+Math.PI*2)%(Math.PI*2);const index=Math.floor(normalized/slice)%activeCountries.length;const chosen=activeCountries[index];const finalTwo=activeCountries.length===2;localStorage.setItem('wheelSelectedCountry',chosen);localStorage.removeItem('countryBattleRoyale_mapSelection');localStorage.removeItem('countryBattleRoyale_attackBearing');localStorage.removeItem('countryBattleRoyale_arrowPng');localStorage.removeItem('countryBattleRoyale_attackReady');if(finalTwo){localStorage.setItem('countryBattleRoyale_twoCountryFinale','true');localStorage.setItem('countryBattleRoyale_finalOpponent',activeCountries.find(country=>country!==chosen));localStorage.setItem('countryBattleRoyale_attackBearing','0');localStorage.setItem('countryBattleRoyale_attackReady','true');}else{localStorage.removeItem('countryBattleRoyale_twoCountryFinale');localStorage.removeItem('countryBattleRoyale_finalOpponent');}const resultBox=document.getElementById('wheelResult');resultBox.textContent='Chosen: '+chosen;const flag=continentCountries[chosen]?.flag;const flagPrev=document.getElementById('flagPreview');if(flag){flagPrev.style.backgroundImage=`url(${flag})`;flagPrev.style.backgroundSize='110% 110%';flagPrev.style.backgroundPosition='center';flagPrev.style.display='block';}
     // Trial mode: store country and enforce sequence
     if (isTrialMode()) {
         localStorage.setItem('countryBattleRoyale_trialCountry1', chosen);
-        setTrialSequenceStep('arrow');
+        setTrialSequenceStep(finalTwo ? 'map' : 'arrow');
     }
-    if (isTrialMode() || isAutoBattleRoyale()) {
+    if (finalTwo || isTrialMode() || isAutoBattleRoyale()) {
         setTimeout(() => {
-            if (isTrialMode() || isAutoBattleRoyale()) window.location.href = 'arrow-screen.html';
+            if (finalTwo) window.location.replace('map-screen.html');
+            else if (isTrialMode() || isAutoBattleRoyale()) window.location.replace('arrow-screen.html');
         }, 1800);
     }}
-    document.getElementById('wheelCanvas').addEventListener('click',spinWheel);
+    function startWheelSpin(){
+        if(activeCountries.length<=1)return;
+        localStorage.removeItem('countryBattleRoyale_invalidDirectionAttempts');
+        spinWheel();
+    }
+    document.getElementById('wheelCanvas').addEventListener('click',startWheelSpin);
     // Clear stored wheel selection if this load is a page reload (not a fresh navigation)
     (function(){try{const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];const reloaded = nav ? nav.type==='reload' : (performance.navigation && performance.navigation.type===performance.navigation.TYPE_RELOAD);if(reloaded){localStorage.removeItem('wheelSelectedCountry');}}catch(e){/* ignore */}})();
     const existing=localStorage.getItem('wheelSelectedCountry');if(existing&&activeCountries.includes(existing)){staticDirty=true;drawWheel();document.getElementById('wheelResult').textContent='Chosen: '+existing;const flag=continentCountries[existing]?.flag;if(flag){const flagPrev=document.getElementById('flagPreview');flagPrev.style.backgroundImage=`url(${flag})`;flagPrev.style.backgroundSize='110% 110%';flagPrev.style.backgroundPosition='center';flagPrev.style.display='block';}}else{drawWheel();}
     resizeForViewport();
 
     function isAutoBattleRoyale(){return localStorage.getItem('countryBattleRoyale_autoMode')==='true';}
-    function updateAutoModeButton(){const button=document.getElementById('autoModeBtn');if(!button)return;const enabled=isAutoBattleRoyale();button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'■ Auto Battle Royale: ON':'▶ Auto Battle Royale: OFF';}
-    function scheduleAutomaticWheelSpin(){window.setTimeout(()=>{if(isAutoBattleRoyale()&&!spinning&&activeCountries.length)spinWheel();},1500);}
+    function updateAutoModeButton(){const button=document.getElementById('autoModeBtn');const summary=document.getElementById('autoModeSummary');const enabled=isAutoBattleRoyale();if(button){button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'Turn Auto Mode Off':'Turn Auto Mode On';}if(summary)summary.textContent=enabled?'■ Auto Battle Royale: ON':'▶ Auto Battle Royale: OFF';}
+    function scheduleAutomaticWheelSpin(){window.setTimeout(()=>{if(isAutoBattleRoyale()&&!spinning&&activeCountries.length>1)startWheelSpin();},1500);}
     const autoModeButton=document.getElementById('autoModeBtn');
-    if(autoModeButton){autoModeButton.addEventListener('click',()=>{const enabled=!isAutoBattleRoyale();localStorage.setItem('countryBattleRoyale_autoMode',String(enabled));updateAutoModeButton();if(enabled)scheduleAutomaticWheelSpin();});}
+    if(autoModeButton){autoModeButton.addEventListener('click',async()=>{const enabled=!isAutoBattleRoyale();localStorage.setItem('countryBattleRoyale_autoMode',String(enabled));updateAutoModeButton();if(enabled){if(window.CountryBattleAudio)await window.CountryBattleAudio.unlock();scheduleAutomaticWheelSpin();}});}
     updateAutoModeButton();
     if(isAutoBattleRoyale())scheduleAutomaticWheelSpin();
+    window.addEventListener('pageshow',event=>{if(event.persisted)window.location.reload();});
     
     // Remove Country Functionality
     const REMOVED_COUNTRIES_STORAGE = 'countryBattleRoyale_removedCountries';

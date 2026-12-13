@@ -1,3 +1,5 @@
+const { ALLOWED_CONTINENTS, openKeyStore } = require('./lib/keyStore');
+
 async function handler(event, context) {
     // Only allow POST requests for security
     if (event.httpMethod !== 'POST') {
@@ -17,7 +19,7 @@ async function handler(event, context) {
         };
     }
 
-    const { key, usedKeys = [] } = requestBody;
+    const { key, usedKeys = [], chosenContinent = null } = requestBody;
 
     if (!key || typeof key !== 'string') {
         return {
@@ -28,19 +30,138 @@ async function handler(event, context) {
 
     // Normalize the key
     const normalizedKey = key.trim().toUpperCase();
+    const normalizedUsedKeys = Array.isArray(usedKeys)
+        ? usedKeys.map(k => String(k).trim().toUpperCase())
+        : [];
+    const normalizedChoice = typeof chosenContinent === 'string'
+        ? chosenContinent.trim().toLowerCase()
+        : null;
 
-    // Build keys object from environment variables
+    // 1. Check server-managed per-member keys in Netlify Blobs (created by bmcWebhook)
+    try {
+        const store = openKeyStore(event);
+        const blobKey = `key:${normalizedKey}`;
+        const existing = await store.getWithEtag(blobKey);
+
+        if (existing && existing.data) {
+            const record = existing.data;
+
+            // Ultimate key: always unlocks all continents
+            if (record.tier === 'ULTIMATE') {
+                return {
+                    statusCode: 200,
+                    body: JSON.stringify({
+                        valid: true,
+                        tier: 'ULTIMATE',
+                        continents: ['all'],
+                        maxRemovals: record.maxRemovals || 9999,
+                        tierName: record.tierName || 'ULTIMATE',
+                        requiresContinentChoice: false,
+                        serverManaged: true,
+                    }),
+                };
+            }
+
+            // Standard key whose continent is already permanently locked on the server
+            if (record.chosenContinent) {
+                return {
+                    statusCode: 200,
+                    body: JSON.stringify({
+                        valid: true,
+                        tier: 'STANDARD',
+                        continents: [record.chosenContinent],
+                        maxRemovals: record.maxRemovals || 50,
+                        tierName: record.tierName || 'STANDARD_CHOICE',
+                        requiresContinentChoice: false,
+                        serverManaged: true,
+                        restored: true,
+                    }),
+                };
+            }
+
+            // Standard key not yet bound to a continent: prompt user to choose
+            if (!normalizedChoice) {
+                return {
+                    statusCode: 200,
+                    body: JSON.stringify({
+                        valid: true,
+                        tier: 'STANDARD',
+                        continents: [],
+                        maxRemovals: record.maxRemovals || 50,
+                        tierName: record.tierName || 'STANDARD_CHOICE',
+                        requiresContinentChoice: true,
+                        availableContinents: ALLOWED_CONTINENTS,
+                        serverManaged: true,
+                    }),
+                };
+            }
+
+            // Validate the submitted continent choice
+            if (!ALLOWED_CONTINENTS.includes(normalizedChoice)) {
+                return {
+                    statusCode: 400,
+                    body: JSON.stringify({
+                        valid: false,
+                        error: 'INVALID_CONTINENT',
+                        message: 'Invalid continent selection.',
+                    }),
+                };
+            }
+
+            // Permanently lock the chosen continent on the server using optimistic concurrency
+            const updatedRecord = {
+                ...record,
+                chosenContinent: normalizedChoice,
+                continents: [normalizedChoice],
+                activatedAt: new Date().toISOString(),
+            };
+
+            const writeResult = await store.setJSON(blobKey, updatedRecord, {
+                onlyIfMatch: existing.etag,
+            });
+
+            let lockedContinent = normalizedChoice;
+            if (!writeResult || !writeResult.modified) {
+                // Concurrent activation won the race — return the continent that was locked
+                const latest = await store.getWithEtag(blobKey);
+                if (latest && latest.data && latest.data.chosenContinent) {
+                    lockedContinent = latest.data.chosenContinent;
+                }
+            }
+
+            return {
+                statusCode: 200,
+                body: JSON.stringify({
+                    valid: true,
+                    tier: 'STANDARD',
+                    continents: [lockedContinent],
+                    maxRemovals: record.maxRemovals || 50,
+                    tierName: record.tierName || 'STANDARD_CHOICE',
+                    requiresContinentChoice: false,
+                    serverManaged: true,
+                }),
+            };
+        }
+    } catch (storeErr) {
+        console.error('Key store lookup failed, falling back to env keys:', storeErr);
+    }
+
+    // 2. Fallback: Build static keys object from environment variables
+    const parseKeys = (envVar) =>
+        envVar ? envVar.split(',').map(k => k.trim().toUpperCase()).filter(Boolean) : [];
+
     const KEYS = {
-        ULTIMATE: process.env.ULTIMATE?.split(',').map(k => k.trim()) || [],
-        STANDARD_WORLD: process.env.STANDARD_WORLD?.split(',').map(k => k.trim()) || [],
-        STANDARD_AMERICAS: process.env.STANDARD_AMERICAS?.split(',').map(k => k.trim()) || [],
-        STANDARD_ASIA: process.env.STANDARD_ASIA?.split(',').map(k => k.trim()) || [],
-        STANDARD_EUROPE: process.env.STANDARD_EUROPE?.split(',').map(k => k.trim()) || [],
-        STANDARD_AFRICA: process.env.STANDARD_AFRICA?.split(',').map(k => k.trim()) || [],
+        ULTIMATE: parseKeys(process.env.ULTIMATE),
+        STANDARD_WORLD: parseKeys(process.env.STANDARD_WORLD),
+        STANDARD_AMERICAS: parseKeys(process.env.STANDARD_AMERICAS),
+        STANDARD_ASIA: parseKeys(process.env.STANDARD_ASIA),
+        STANDARD_EUROPE: parseKeys(process.env.STANDARD_EUROPE),
+        STANDARD_AFRICA: parseKeys(process.env.STANDARD_AFRICA),
+        STANDARD_CHOICE: parseKeys(process.env.STANDARD_CHOICE),
     };
 
-    // Check if key is already used
-    if (usedKeys.includes(normalizedKey)) {
+    // Check if static key is already used
+    if (normalizedUsedKeys.includes(normalizedKey)) {
         return {
             statusCode: 200,
             body: JSON.stringify({
@@ -54,12 +175,13 @@ async function handler(event, context) {
     // Check each tier for the key
     for (const [tierName, tierKeys] of Object.entries(KEYS)) {
         if (tierKeys.includes(normalizedKey)) {
-            // Determine continents based on tier
             let continents;
             let tier;
             let maxRemovals;
+            let requiresContinentChoice = false;
+            let availableContinents;
 
-            switch(tierName) {
+            switch (tierName) {
                 case 'ULTIMATE':
                     continents = ['all'];
                     tier = 'ULTIMATE';
@@ -90,6 +212,13 @@ async function handler(event, context) {
                     tier = 'STANDARD';
                     maxRemovals = 50;
                     break;
+                case 'STANDARD_CHOICE':
+                    continents = [];
+                    tier = 'STANDARD';
+                    maxRemovals = 50;
+                    requiresContinentChoice = true;
+                    availableContinents = ALLOWED_CONTINENTS;
+                    break;
             }
 
             return {
@@ -99,7 +228,10 @@ async function handler(event, context) {
                     tier,
                     continents,
                     maxRemovals,
-                    tierName
+                    tierName,
+                    requiresContinentChoice,
+                    serverManaged: false,
+                    ...(availableContinents ? { availableContinents } : {})
                 }),
             };
         }

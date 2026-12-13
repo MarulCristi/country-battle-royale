@@ -10,6 +10,7 @@
     <div id="accessKeyModal" class="access-modal">
         <div class="access-modal-content">
             <button class="access-modal-close" id="accessModalClose" style="display:none;">×</button>
+            <div id="accessMainView">
             <h2>🔐 Choose Your Access Tier</h2>
             <p>Select a tier that matches your needs</p>
             
@@ -67,6 +68,18 @@
             </div>
             
             <p class="coffee-hint">💡 After purchase, you'll receive an access key via email</p>
+            </div>
+
+            <!-- Continent Choice Step (for STANDARD_CHOICE keys) -->
+            <div id="continentChoiceView" class="continent-choice-panel" style="display:none;">
+                <h2>🌍 Choose Your Continent</h2>
+                <p class="continent-choice-subtitle">Your key unlocks <strong>1 region</strong>. Pick which one you want to activate — this choice will be saved for this key.</p>
+                <div id="continentChoiceGrid" class="continent-choice-grid"></div>
+                <div class="continent-choice-actions">
+                    <button id="cancelContinentChoice" type="button" class="access-btn access-btn-secondary">Back</button>
+                    <button id="confirmContinentChoice" type="button" class="access-btn access-btn-primary" disabled>Unlock Selected Region</button>
+                </div>
+            </div>
         </div>
     </div>
     <style>
@@ -199,9 +212,7 @@
                     <button class="new-battle-btn" id="new-battle-btn">See on Map</button>
                 </div>
                 
-                <div class="commentary" id="commentary">
-                    Welcome to the Battle Arena!
-                </div>
+                <div class="commentary" id="commentary" style="display:none"></div>
             </div>
 
             <!-- Leaderboard -->
@@ -232,11 +243,14 @@
     <!-- Global Sound Control -->
     <div class="sound-control-floating" id="sound-control" style="display:none;">
         <span>🔊</span>
+        <strong class="sound-kind">Master Audio</strong>
         <input type="range" id="master-volume" min="0" max="100" value="90">
         <span class="vol-value" id="vol-value">90%</span>
     </div>
 
     <script src="countries.js"></script>
+    <script src="audio-unlock.js"></script>
+    <script src="map-sound-rules.js"></script>
     <script>
         // Trial mode support - use constants from game.js
         function isTrialModeLocal() {

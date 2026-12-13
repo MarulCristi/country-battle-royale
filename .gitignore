@@ -1,6 +1,18 @@
 .keys.env
 .env
+local-keys.json
 node_modules
 
 # Local Netlify folder
 .netlify
+
+# Creator-only local soundtrack system. These files must never be published.
+music/
+audio-director.js
+local-audio-host.ps1
+audio-music.local.js
+obs-config.local.json
+audio-metadata.local.json
+
+# Local YouTube Live Chat OAuth credentials. Never publish this file.
+youtube-bot-config.local.json

@@ -166,6 +166,121 @@
     font-weight: 500;
 }
 
+/* Continent Choice Step (for STANDARD_CHOICE keys) */
+.continent-choice-panel {
+    text-align: center;
+    animation: fadeIn 0.25s ease;
+}
+
+.continent-choice-panel h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.8rem;
+    color: #ffd700;
+    margin-bottom: 10px;
+    text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+}
+
+.continent-choice-subtitle {
+    font-size: 0.95rem;
+    color: #b0d4f1;
+    margin-bottom: 22px;
+    line-height: 1.5;
+}
+
+.continent-choice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.continent-choice-card {
+    background: rgba(0, 25, 50, 0.7);
+    border: 2px solid rgba(52, 152, 219, 0.4);
+    border-radius: 12px;
+    padding: 16px 12px;
+    color: #e6f6ff;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.continent-choice-card .continent-choice-icon {
+    font-size: 1.7rem;
+}
+
+.continent-choice-card .continent-choice-status {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: #8ab4d8;
+}
+
+.continent-choice-card:hover:not(:disabled) {
+    border-color: #ffd700;
+    background: rgba(0, 45, 85, 0.85);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(255, 215, 0, 0.2);
+}
+
+.continent-choice-card.selected {
+    border-color: #ffd700;
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.22), rgba(52, 152, 219, 0.3));
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.35);
+    color: #fff;
+}
+
+.continent-choice-card.selected .continent-choice-status {
+    color: #ffd700;
+}
+
+.continent-choice-card:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    border-color: rgba(39, 174, 96, 0.5);
+    background: rgba(20, 60, 40, 0.45);
+}
+
+.continent-choice-card:disabled .continent-choice-status {
+    color: #2ecc71;
+}
+
+.continent-choice-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.continent-choice-actions .access-btn {
+    flex: 1;
+    min-width: 160px;
+}
+
+.access-btn-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: #e6f6ff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.access-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.18);
+    transform: translateY(-2px);
+}
+
+.access-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
 .payment-section {
     margin-top: 20px;
 }
@@ -1091,7 +1206,7 @@ header p {
 /* Commentary - Displayed under battle arena */
 .commentary {
     font-family: 'Courier New', 'Monaco', 'Menlo', monospace;
-    font-size: 1.1rem;
+    font-size: clamp(1.35rem, 2.2vw, 2rem);
     line-height: 1.5;
     text-align: center;
     background: linear-gradient(135deg, rgba(0, 0, 0, 0.7) 0%, rgba(15, 32, 55, 0.5) 100%);
@@ -1100,7 +1215,7 @@ header p {
     font-weight: 600;
     color: #ffd700;
     margin-top: 20px;
-    transition: opacity 0.3s ease;
+    transition: none;
     border: 2px solid rgba(255, 215, 0, 0.3);
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
@@ -1467,6 +1582,7 @@ header p {
     .arena-header h2 { font-size: 1.45rem; }
     .country-ball-battle { width: 105px; height: 105px; }
     .fighter-name { max-width: 150px; font-size: 0.83rem; }
+    .commentary { font-size: 1.15rem; padding: 14px 10px; }
     .sound-control-floating { bottom: 61px !important; right: 7px; padding: 8px !important; }
     .sound-control-floating input[type=range], .sound-control-floating .vol-value { display: none; }
     .credits-trigger { left: 7px; bottom: 61px; width: 42px; height: 42px; font-size: 1.15rem; }
@@ -1590,6 +1706,7 @@ header p {
 .sound-control-floating {position:fixed;bottom:14px;right:16px;display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,215,0,0.35);border-radius:14px 14px 6px 14px;backdrop-filter:blur(10px);font-family:'Orbitron',sans-serif;font-size:0.7rem;letter-spacing:0.5px;color:#ffeaa7;z-index:6100;}
 .sound-control-floating input[type=range]{width:110px;accent-color:#ffbf00;cursor:pointer;}
 .sound-control-floating .vol-value{min-width:34px;text-align:right;font-weight:600;font-size:0.7rem;color:#ffd54f;}
+.sound-control-floating .sound-kind{font-size:.65rem;color:#fff0b0;}
 @media (max-width:600px){.sound-control-floating{bottom:70px;right:8px;padding:8px 10px;}.sound-control-floating input[type=range]{width:90px;}}
 
 .credits-trigger {
