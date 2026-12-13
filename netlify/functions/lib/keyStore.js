@@ -70,7 +70,23 @@ function openKeyStore(event) {
             return { data: entry.data, etag: entry.etag };
         },
         async setJSON(key, value, options = {}) {
-            return store.setJSON(key, value, options);
+            if (options.onlyIfNew) {
+                const existing = await store.getMetadata(key);
+                if (existing !== null) {
+                    return { modified: false };
+                }
+            }
+            if (options.onlyIfMatch) {
+                const existing = await store.getMetadata(key);
+                if (existing === null || existing.etag !== options.onlyIfMatch) {
+                    return { modified: false };
+                }
+            }
+            const res = await store.setJSON(key, value, options);
+            if (res && typeof res.modified === 'boolean') {
+                return res;
+            }
+            return { modified: true };
         }
     };
 }
