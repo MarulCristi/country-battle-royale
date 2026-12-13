@@ -55,9 +55,9 @@ Auto mode can be enabled or disabled from the Country Wheel or the desktop Attac
 
 ## Access tiers
 
-- **Trial — Free:** Worldwide mode, 5 battles per day, and an enforced Wheel → Arrow → Map → Battle sequence
-- **Standard — €4.99:** One continent or Worldwide, all standard features, and up to 50 manual removals
-- **Ultimate — €12.99:** Every continent, all features, and unlimited removals
+- **Trial - Free:** Worldwide mode, 5 battles per day, and an enforced Wheel → Arrow → Map → Battle sequence
+- **Standard - €4.99:** One continent or Worldwide, all standard features, and up to 50 manual removals
+- **Ultimate - €12.99:** Every continent, all features, and unlimited removals
 
 Access keys are validated server-side through a Netlify Function. Compatible Standard keys can be stacked to unlock additional continents.
 
@@ -109,15 +109,3 @@ Alternatively, run the project through the Netlify CLI:
 ```bash
 netlify dev
 ```
-
-## Secret
-
-If you actually read this far, use this code to access the full app: `ULT-FR8F8T4JJZHH`
-
-## Credits
-
-Created by **CristiGeography**.
-
-- [YouTube](https://www.youtube.com/@CristiGeography)
-- [Discord](https://discord.gg/cristi)
-- [cristi123business@gmail.com](mailto:cristi123business@gmail.com)
